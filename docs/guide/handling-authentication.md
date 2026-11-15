@@ -127,3 +127,7 @@ class ProfilePageTest extends AuthenticatedTestCase
 ## Virtual credentials
 
 Virtual WebAuthn authenticators are provided by the installed Playwright version. Use disposable test identities and a separate browser context containing only trusted relying-party pages. The wrapper does not independently verify origin claims made through Playwright's virtual-authenticator binding.
+
+## Saved state
+
+Storage-state exports are written atomically with owner-only file permissions. Store them in a private directory, exclude them from version control, and remove them when the sessions are no longer needed. Filesystem access controls on Windows must also restrict access to the owning account.

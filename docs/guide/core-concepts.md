@@ -98,3 +98,7 @@ automation scripts and tests.
 ## Resource lifetimes
 
 Response handles remain available for repeated reads while their page is open and are released when the page, context, or browser closes. Close pages and contexts between jobs in a long-running worker. One indefinitely open page can still retain its response history.
+
+## Private browser output
+
+Automatic screenshots and PDFs use a private, randomly named temporary directory unless `screenshotDir` is configured. Generated names include the hostname, without URL credentials, paths, query parameters, or fragments. `pdfContent()` returns bytes directly without creating a temporary file.
