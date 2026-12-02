@@ -119,15 +119,26 @@ URLs opened by the browser must be reachable from its container. `localhost` ref
 
 Use this when you already have Chrome/Chromium running with remote debugging.
 
-### Step 1: Start Chrome with remote debugging
+### Step 1: Choose the CDP endpoint
 
-macOS:
+For local Chrome on macOS, enable remote debugging and use the HTTP discovery address
+`http://127.0.0.1:9222`.
 
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-pw
 ```
 
+For hosted Chrome, set `CDP_ENDPOINT` to the full browser-level WebSocket URL,
+including its path and any query parameters. Use the exact `wss://` address from
+the provider and keep it in your environment or CI secret store. The
+[Cloudbrowser connection guide](https://cloudbrowser.tv/docs/connections)
+shows an example of obtaining such an endpoint. Passing only the hostname or
+using `connect()` will not establish the same CDP connection.
+
 ### Step 2: Connect with `connectOverCDP()`
+
+If the browser already runs elsewhere, `vendor/bin/playwright-install` installs
+the local Node.js bridge. You can omit `--browsers`.
 
 ```php
 <?php
@@ -139,18 +150,25 @@ use Playwright\PlaywrightFactory;
 $playwright = PlaywrightFactory::create();
 $cdpEndpoint = getenv('CDP_ENDPOINT') ?: 'http://127.0.0.1:9222';
 
-$browser = $playwright->chromium()->connectOverCDP($cdpEndpoint);
-$context = $browser->context();
-$page = $context->pages()[0] ?? $context->newPage();
-$page->goto('https://example.com');
-
-echo $page->title().PHP_EOL;
-
-$browser->close();
-$playwright->close();
+try {
+    $browser = $playwright->chromium()->connectOverCDP($cdpEndpoint);
+    try {
+        foreach ($browser->context()->pages() as $page) {
+            echo $page->title().PHP_EOL;
+        }
+    } finally {
+        $browser->close();
+    }
+} finally {
+    $playwright->close();
+}
 ```
 
-`$browser->context()` is the browser's existing context, and `pages()` lists the pages already open in it. Closing the client disconnects from the browser and leaves those pages open, so a later client finds them. A context from `$browser->newContext()` is destroyed with its pages on disconnect.
+`$browser->context()` is the browser's existing context, and `pages()` lists the
+pages already open in it. The loop reads their titles without navigating the tabs.
+Closing the client disconnects and leaves those pages open for another client.
+Use `$browser->newContext()` for a test that needs its own tabs and storage. That
+context and its pages are destroyed on disconnect.
 
 ## Troubleshooting
 
