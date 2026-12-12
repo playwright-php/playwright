@@ -104,3 +104,15 @@ directory) when the context closes.
 When tracing is active, every `$this->expect(...)` assertion appears in the trace as a named group, such as
 `expect(#submit).toBeVisible`, with the polled calls nested inside it. Outside the trait, pass the tracing handle
 explicitly: `expect($locator, $context->tracing())`.
+
+## Custom expectations
+
+Extend `Playwright\Testing\AbstractExpectDecorator` and pass a closure that creates
+a fresh `ExpectInterface` for each native assertion. Use the PHPUnit-enabled
+factory from your test case to preserve assertion counts and tracing.
+
+In each custom matcher, call `$this->consumeNegation()` before validation.
+`$this->poll($observe, $matches)` returns the first matching observation or
+the last observation at timeout. Assert on that result, including availability
+when a missing value would make a negative assertion ambiguous. Probe
+exceptions propagate immediately. A zero timeout samples once.
