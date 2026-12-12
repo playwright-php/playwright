@@ -23,11 +23,7 @@ jobs:
         configuration:
           - php-version: '8.2'
             dependencies: 'low'
-          - php-version: '8.3'
-            dependencies: 'low'
-          - php-version: '8.4'
-            dependencies: 'high'
-          - php-version: '8.5'
+          - php-version: '8.6'
             dependencies: 'high'
         # floor:  the exact minimum bin/package.json declares, so a release that
         #         raises the real requirement without raising the range is caught.
@@ -40,13 +36,13 @@ jobs:
         #         configuration is enough for that signal.
         include:
           - configuration:
-              php-version: '8.4'
+              php-version: '8.6'
               dependencies: 'high'
             playwright: 'next'
       fail-fast: false
     steps:
       - name: "Git: checkout"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: "PHP: setup ${{ matrix.configuration.php-version }}"
         uses: shivammathur/setup-php@v2
@@ -55,9 +51,9 @@ jobs:
           coverage: none
 
       - name: "Node: setup"
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: "Composer: install (${{ matrix.configuration.dependencies }})"
         uses: ramsey/composer-install@v4
@@ -103,7 +99,7 @@ jobs:
           echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
 
       - name: "APT: cache packages"
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /var/cache/playwright-apt/*.deb
           key: playwright-apt-${{ runner.os }}-${{ steps.apt.outputs.image }}-${{ steps.resolve.outputs.version }}
@@ -112,7 +108,7 @@ jobs:
             playwright-apt-${{ runner.os }}-
 
       - name: "Playwright: cache browsers"
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: ms-playwright-${{ runner.os }}-${{ steps.resolve.outputs.version }}

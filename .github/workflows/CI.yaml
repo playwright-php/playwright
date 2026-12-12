@@ -44,7 +44,7 @@ jobs:
       # php-low: '8.2'
       # php-high: '8.6'
       # php-extensions: ''
-      # node-version: '20'
+      # node-version: '24'
       # playwright-install-args: '--with-deps --verbose'
       phpunit-args: '--testsuite=integration,functional'
       coverage: true
@@ -55,7 +55,7 @@ jobs:
     needs: [tests, e2e]
     steps:
       - name: "Git: checkout"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: "Coverage: download reports"
         uses: actions/download-artifact@v8
@@ -65,7 +65,7 @@ jobs:
           path: coverage
 
       - name: "Codecov: upload coverage"
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           files: ./coverage/coverage-tests.xml,./coverage/coverage-e2e.xml
           disable_search: true
