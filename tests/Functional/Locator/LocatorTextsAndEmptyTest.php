@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the community-maintained Playwright PHP project.
+ * It is not affiliated with or endorsed by Microsoft.
+ *
+ * (c) 2025-Present - Playwright PHP - https://github.com/playwright-php
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Playwright\Tests\Functional\Locator;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Playwright\Assertions\Expect;
+use Playwright\Assertions\LocatorAssertions;
+use Playwright\Locator\Locator;
+use Playwright\Tests\Functional\FunctionalTestCase;
+
+#[CoversClass(Locator::class)]
+#[CoversClass(LocatorAssertions::class)]
+final class LocatorTextsAndEmptyTest extends FunctionalTestCase
+{
+    private const LIST = '<ul><li>a</li><li style="text-transform:uppercase">b</li><li> c </li></ul>';
+
+    public function testAllTextContentsReturnsTheTextOfEveryMatch(): void
+    {
+        $this->page->setContent(self::LIST);
+
+        $this->assertSame(['a', 'b', ' c '], $this->page->locator('li')->allTextContents());
+    }
+
+    public function testAllInnerTextsReturnsTheRenderedTextOfEveryMatch(): void
+    {
+        $this->page->setContent(self::LIST);
+
+        $this->assertSame(['a', 'B', 'c'], $this->page->locator('li')->allInnerTexts());
+    }
+
+    public function testAllTextContentsReturnsAnEmptyListWithoutMatch(): void
+    {
+        $this->page->setContent(self::LIST);
+
+        $this->assertSame([], $this->page->locator('p')->allTextContents());
+        $this->assertSame([], $this->page->locator('p')->allInnerTexts());
+    }
+
+    public function testToHaveTextAcceptsAList(): void
+    {
+        $this->page->setContent('<ul><li>a</li><li>b</li></ul>');
+
+        Expect::locator($this->page->locator('li'))->withTimeout(1000)->toHaveText(['a', 'b']);
+
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function provideEmptiness(): iterable
+    {
+        yield 'empty input' => ['<input id="target">', true];
+        yield 'filled input' => ['<input id="target" value="x">', false];
+        yield 'whitespace input' => ['<input id="target" value=" ">', false];
+        yield 'empty textarea' => ['<textarea id="target"></textarea>', true];
+        yield 'filled textarea' => ['<textarea id="target">x</textarea>', false];
+        yield 'element without text' => ['<div id="target"></div>', true];
+        yield 'element with text' => ['<div id="target">x</div>', false];
+        yield 'element with whitespace only' => ["<div id=\"target\"> \n\t </div>", true];
+        yield 'element with an empty child' => ['<div id="target"><span></span></div>', true];
+    }
+
+    /**
+     * Same results as expect(locator).toBeEmpty() in Playwright JS.
+     */
+    #[DataProvider('provideEmptiness')]
+    public function testIsEmpty(string $html, bool $expected): void
+    {
+        $this->page->setContent($html);
+
+        $this->assertSame($expected, $this->page->locator('#target')->isEmpty());
+    }
+}

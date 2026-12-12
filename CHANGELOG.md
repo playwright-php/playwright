@@ -28,6 +28,7 @@
 - Debug logs leave out request payloads such as `fill()` values and PDF header and footer templates, and `PlaywrightClient::launchServer()` options are redacted (#222)
 - `getByAltText()`, `getByLabel()`, `getByPlaceholder()`, `getByTestId()`, `getByTitle()` and `getByText()` match values containing quotes, backslashes or line breaks, as in Playwright; a CSS attribute value with a null byte throws `InvalidArgumentException` (#217)
 - `Locator::filter()` works on role, text and other non-CSS locators, applies to every member of a CSS selector list and accepts any `has`/`hasNot` locator, as in Playwright; `getSelector()` shows the filters as separate `internal:has*` steps (#217)
+- `Locator::allTextContents()`, `allInnerTexts()` and `isEmpty()` return their result instead of failing with "Unknown action", so `toHaveText()` with a list works; `isEmpty()` follows Playwright's `toBeEmpty()` (#233)
 - `Frame::isDetached()` returns `true` once its page is closed (#217)
 - `Page::pdfContent()` returns the PDF without writing a temporary file (#218)
 - Generated screenshot and PDF names no longer include URL credentials, query strings or fragments (#218)
