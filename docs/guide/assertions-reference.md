@@ -71,9 +71,9 @@ These assertions are available when you pass a `Locator` to `expect()`.
 * **`toBeEmpty()`**: Checks that an input or textarea has an empty value. For other elements, checks that the text content is empty after trimming whitespace. Both `toBeEmpty()` and `not()->toBeEmpty()` wait for the element to exist. A direct `$locator->isEmpty()` call checks once and throws if the locator matches zero or multiple elements.
 * **`toBeFocused()`**: Asserts the element is focused.
 * **`toHaveFocus()`**: Alias for `toBeFocused()`.
-* **`toHaveText(string $text)`**: Asserts the element contains the given text.
-* **`toHaveExactText(string $text)`**: Asserts the element's text is an exact match.
-* **`toContainText(string $text)`**: An alias for `toHaveText()`.
+* **`toHaveText(string $text)`**: Asserts the element's whole text matches, as in Playwright. Whitespace is normalized on both sides: the ends are trimmed and each run of spaces, tabs and line breaks counts as one space.
+* **`toContainText(string $text)`**: Asserts the element's text contains the given text, with the same whitespace normalization. Use it for a partial match.
+* **`toHaveExactText(string $text)`**: Asserts the element's text is exactly the given string, whitespace included.
 * **`toHaveValue(string $value)`**: Asserts an input element has a specific value.
 * **`toHaveAttribute(string $name, string $value)`**: Asserts the element has the given attribute and value.
 * **`toHaveCSS(string $name, string $value)`**: Asserts the element has the given computed CSS style.

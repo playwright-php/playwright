@@ -102,13 +102,27 @@ final class ExpectFactoryTest extends TestCase
         expect($locator)->toBeAttached();
     }
 
-    public function testTheExpectFunctionKeepsLegacyToHaveTextContainsSemantics(): void
+    public function testTheExpectFunctionToHaveTextMatchesTheWholeText(): void
     {
         $locator = $this->createMock(LocatorInterface::class);
-        $locator->expects($this->once())->method('textContent')->willReturn('Welcome Simon');
+        $locator->method('textContent')->willReturn('Welcome Simon');
         $locator->method('getSelector')->willReturn('#x');
 
-        expect($locator)->toHaveText('Welcome');
+        expect($locator)->toHaveText('Welcome Simon');
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage('use toContainText() for a partial match');
+
+        expect($locator)->withTimeout(0)->toHaveText('Welcome');
+    }
+
+    public function testTheExpectFunctionNegatedToHaveTextPassesOnAPartialText(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->expects($this->atLeastOnce())->method('textContent')->willReturn('Welcome Simon');
+        $locator->method('getSelector')->willReturn('#x');
+
+        expect($locator)->withTimeout(0)->not()->toHaveText('Welcome');
     }
 
     public function testLocatorAssertionsRejectAPageSubject(): void

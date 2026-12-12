@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Playwright\Assertions;
 
+use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\Internal\AbstractAssertions;
 use Playwright\Assertions\Internal\AriaSnapshot;
 use Playwright\Assertions\Internal\ScreenshotExpectation;
@@ -201,6 +202,9 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     }
 
     /**
+     * Matches the whole text, as Playwright does: use toContainText() for a
+     * partial match. Whitespace is normalized on both sides.
+     *
      * @param string|array<string> $expected
      */
     public function toHaveText(string|array $expected, ?AssertionOptions $options = null): self
@@ -210,23 +214,44 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
             $useInner = false;
         }
 
-        $predicate = function () use ($expected, $useInner) {
-            $actual = \is_array($expected)
-                ? ($useInner ? $this->locator->allInnerTexts() : $this->locator->allTextContents())
-                : ($useInner ? $this->locator->innerText() : $this->locator->textContent());
+        $read = fn (): array|string => \is_array($expected)
+            ? ($useInner ? $this->locator->allInnerTexts() : $this->locator->allTextContents())
+            : (($useInner ? $this->locator->innerText() : $this->locator->textContent()) ?? '');
 
-            return $actual === $expected;
+        $predicate = function () use ($expected, $read): bool {
+            $actual = $read();
+
+            if (\is_array($expected) && \is_array($actual)) {
+                return array_map(self::normalizeWhiteSpace(...), array_values($actual)) === array_map(self::normalizeWhiteSpace(...), array_values($expected));
+            }
+
+            return \is_string($expected) && \is_string($actual) && self::normalizeWhiteSpace($actual) === self::normalizeWhiteSpace($expected);
         };
 
-        $this->assertCondition(
-            $predicate,
-            'toHaveText',
-            $options,
-            'Expected locator to have text.',
-            'Expected locator not to have text.',
-            $expected,
-            fn (): mixed => $useInner ? $this->locator->innerText() : $this->locator->textContent(),
-        );
+        $negated = $this->isNegated();
+
+        try {
+            $this->assertCondition(
+                $predicate,
+                'toHaveText',
+                $options,
+                'Expected locator to have text.',
+                'Expected locator not to have text.',
+                $expected,
+                $read,
+            );
+        } catch (AssertionException $e) {
+            if ($negated || !\is_string($expected) || !\is_string($e->actual)) {
+                throw $e;
+            }
+
+            $needle = self::normalizeWhiteSpace($expected);
+            if ('' === $needle || !str_contains(self::normalizeWhiteSpace($e->actual), $needle)) {
+                throw $e;
+            }
+
+            throw new AssertionException($e->getMessage()."\n".'The element contains the expected text: use toContainText() for a partial match.', $e->actual, $e->expected, $e->getPrevious());
+        }
 
         return $this;
     }
@@ -234,7 +259,7 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     public function toContainText(string $expected, ?AssertionOptions $options = null): self
     {
         $this->assertCondition(
-            fn (): bool => str_contains($this->locator->textContent() ?? '', $expected),
+            fn (): bool => str_contains(self::normalizeWhiteSpace($this->locator->textContent() ?? ''), self::normalizeWhiteSpace($expected)),
             'toContainText',
             $options,
             sprintf('Expected locator text to contain %s.', json_encode($expected)),
@@ -667,5 +692,21 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     protected function subjectName(): string
     {
         return $this->locator->getSelector();
+    }
+
+    /**
+     * Playwright's whitespace normalization for text matchers: zero-width
+     * spaces and soft hyphens removed, the ends trimmed, every run of
+     * whitespace collapsed to one space. The class is JavaScript's \s.
+     */
+    private static function normalizeWhiteSpace(string $text): string
+    {
+        $normalized = preg_replace(
+            ['/[\x{200B}\x{AD}]/u', '/[\t\n\x0B\f\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]+/u'],
+            ['', ' '],
+            $text,
+        );
+
+        return trim($normalized ?? $text, ' ');
     }
 }
