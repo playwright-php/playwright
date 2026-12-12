@@ -30,7 +30,7 @@ jobs:
       # phpstan-args: 'analyse --no-progress --memory-limit=-1'
 
   tests:
-    uses: playwright-php/.github/.github/workflows/Tests.yml@ci/shared-test-workflows
+    uses: playwright-php/.github/.github/workflows/Tests.yml@main
     with:
       # php-versions: '["8.2", "8.3", "8.4", "8.5", "8.6"]'
       # php-extensions: ''
@@ -39,7 +39,7 @@ jobs:
       coverage: true
 
   e2e:
-    uses: playwright-php/.github/.github/workflows/E2E.yml@ci/shared-test-workflows
+    uses: playwright-php/.github/.github/workflows/E2E.yml@main
     with:
       # php-low: '8.2'
       # php-high: '8.6'
