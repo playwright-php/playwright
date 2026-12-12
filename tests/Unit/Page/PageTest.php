@@ -1120,6 +1120,32 @@ class PageTest extends TestCase
         $page->pdfContent(['path' => '/tmp/should-not-be-used.pdf']);
     }
 
+    /**
+     * @param array<string, mixed> $response
+     */
+    #[DataProvider('invalidPdfContentResponses')]
+    public function testPdfContentRejectsAnInvalidResponse(array $response, string $message): void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->method('send')->willReturn($response);
+
+        $page = new Page($transport, $this->createMock(BrowserContextInterface::class), 'page-unit', new PlaywrightConfig());
+
+        $this->expectException(ProtocolErrorException::class);
+        $this->expectExceptionMessage($message);
+
+        $page->pdfContent();
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidPdfContentResponses(): iterable
+    {
+        yield 'missing binary' => [[], 'Invalid PDF content response'];
+        yield 'invalid base64' => [['binary' => '%%%'], 'Invalid PDF content encoding'];
+    }
+
     public function testWaitForPopupSuccess(): void
     {
         $page = $this->createPage('page1');
