@@ -497,7 +497,7 @@ final class Page implements PageInterface, EventDispatcherInterface
 
         $options = $options->withPath($finalPath)->toArray();
 
-        $this->logger->debug('Generating PDF', ['path' => $finalPath, 'options' => $options]);
+        $this->logger->debug('Generating PDF', ['path' => $finalPath, 'options' => array_diff_key($options, ['headerTemplate' => true, 'footerTemplate' => true])]);
 
         try {
             $this->sendCommand('pdf', ['options' => $options]);

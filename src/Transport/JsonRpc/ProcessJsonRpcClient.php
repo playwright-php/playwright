@@ -101,7 +101,8 @@ final class ProcessJsonRpcClient extends JsonRpcClient implements JsonRpcClientI
         $framedMessage = LspFraming::encode($json);
 
         $this->logger->debug('Sending JSON-RPC request to process', [
-            'json' => $json,
+            'action' => $request['action'] ?? $request['method'] ?? null,
+            'requestId' => $requestId,
             'pid' => $this->process->getPid(),
         ]);
 

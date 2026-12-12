@@ -449,4 +449,15 @@ final class ProcessJsonRpcClientTest extends TestCase
         $this->assertSame('ok', $response['value']);
         $this->assertSame([], $responses->getValue($this->client));
     }
+
+    public function testRequestValuesAreOmittedFromDiagnostics(): void
+    {
+        $this->mockProcess->method('getIncrementalOutput')->willReturn(LspFraming::encode('{"requestId":1,"success":true}'));
+        $this->client->sendRaw(['action' => 'locator.fill', 'requestId' => 1, 'value' => 'short-secret-value']);
+
+        $logs = json_encode($this->logger->records, JSON_THROW_ON_ERROR);
+
+        $this->assertStringNotContainsString('short-secret-value', $logs);
+        $this->assertStringContainsString('locator.fill', $logs);
+    }
 }

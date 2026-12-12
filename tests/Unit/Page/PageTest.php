@@ -1752,4 +1752,17 @@ class PageTest extends TestCase
 
         $this->page->video();
     }
+
+    public function testPdfTemplatesStayOutOfDiagnostics(): void
+    {
+        $logger = new TestLogger();
+        $this->transport->method('send')->willReturn([]);
+        $page = new Page($this->transport, $this->context, 'page-id', new PlaywrightConfig(logger: $logger));
+
+        $page->pdf(sys_get_temp_dir().'/playwright-canary.pdf', ['headerTemplate' => 'pdf-canary', 'footerTemplate' => 'pdf-canary', 'displayHeaderFooter' => true]);
+
+        $logs = json_encode($logger->records, JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('displayHeaderFooter', $logs);
+        $this->assertStringNotContainsString('pdf-canary', $logs);
+    }
 }
