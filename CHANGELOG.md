@@ -13,6 +13,7 @@
 
 ### Changed
 - `ScreenshotHelper::cleanupOldScreenshots()` and `getDirectoryInfo()` include `.jpeg`, `.jpg` and `.webp` files along with `.png`; cleanup now deletes old files of these formats (#208)
+- Storage-state files written by `storageState($path)` and `StorageState::saveToFile()` are created with owner-only permissions (0600) and replaced atomically (#218)
 
 ### Fixed
 - Screenshots taken without a path use the extension of their `type` instead of always `.png` (#207)
@@ -28,6 +29,8 @@
 - `getByAltText()`, `getByLabel()`, `getByPlaceholder()`, `getByTestId()`, `getByTitle()` and `getByText()` match values containing quotes, backslashes or line breaks, as in Playwright; a CSS attribute value with a null byte throws `InvalidArgumentException` (#217)
 - `Locator::filter()` works on role, text and other non-CSS locators, applies to every member of a CSS selector list and accepts any `has`/`hasNot` locator, as in Playwright; `getSelector()` shows the filters as separate `internal:has*` steps (#217)
 - `Frame::isDetached()` returns `true` once its page is closed (#217)
+- `Page::pdfContent()` returns the PDF without writing a temporary file (#218)
+- Generated screenshot and PDF names no longer include URL credentials, query strings or fragments (#218)
 
 ## [1.6.0] - 2026-11-07
 
