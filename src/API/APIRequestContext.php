@@ -138,7 +138,6 @@ final class APIRequestContext implements APIRequestContextInterface
         $response = $this->transport->send([
             'action' => 'api.storageState',
             'contextId' => $this->contextId,
-            'path' => null,
         ]);
 
         $storageState = $response['storageState'] ?? null;

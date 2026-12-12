@@ -17,6 +17,7 @@ namespace Playwright\Tests\Unit\Browser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Playwright\Browser\StorageStateFile;
+use Playwright\Exception\RuntimeException;
 use Playwright\Filesystem\PrivateDirectory;
 
 #[CoversClass(StorageStateFile::class)]
@@ -58,21 +59,62 @@ final class StorageStateFileTest extends TestCase
         }
     }
 
-    public function testNewParentDirectoriesArePrivate(): void
+    public function testMissingParentDirectoriesAreCreatedWithTheDefaultMode(): void
     {
         $directory = PrivateDirectory::create(sys_get_temp_dir());
         $parent = $directory.'/new';
+        $previousMask = umask(0022);
 
         try {
             StorageStateFile::save($parent.'/state.json', []);
             $this->assertSame([], json_decode((string) file_get_contents($parent.'/state.json'), true));
 
             if (DIRECTORY_SEPARATOR !== '\\') {
-                $this->assertSame(0700, fileperms($parent) & 0777);
+                $this->assertSame(0755, fileperms($parent) & 0777);
             }
         } finally {
+            umask($previousMask);
             @unlink($parent.'/state.json');
             @rmdir($parent);
+            rmdir($directory);
+        }
+    }
+
+    public function testJsonKeepsSlashesAndUnicodeUnescaped(): void
+    {
+        $directory = PrivateDirectory::create(sys_get_temp_dir());
+        $path = $directory.'/state.json';
+        $state = ['cookies' => [['name' => 'café', 'value' => 'a', 'path' => '/account']], 'origins' => []];
+
+        try {
+            StorageStateFile::save($path, $state);
+            $json = (string) file_get_contents($path);
+
+            $this->assertStringContainsString('"path": "/account"', $json);
+            $this->assertStringContainsString('"name": "café"', $json);
+            $this->assertSame($state, json_decode($json, true));
+        } finally {
+            @unlink($path);
+            rmdir($directory);
+        }
+    }
+
+    public function testFailingToCreateTheTemporaryDirectoryThrowsWithoutAWarning(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\' || !function_exists('posix_geteuid') || 0 === posix_geteuid()) {
+            $this->markTestSkipped('POSIX permissions enforced for a non-root user are required.');
+        }
+
+        $directory = PrivateDirectory::create(sys_get_temp_dir());
+        chmod($directory, 0500);
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('Failed to create a private directory in: '.$directory);
+
+            PrivateDirectory::create($directory);
+        } finally {
+            chmod($directory, 0700);
             rmdir($directory);
         }
     }

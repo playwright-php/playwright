@@ -23,8 +23,8 @@ final class PrivateDirectory
     {
         $directory = rtrim($parent, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'playwright-'.bin2hex(random_bytes(16));
 
-        if (!mkdir($directory, 0700) || !chmod($directory, 0700)) {
-            throw new RuntimeException('Failed to create a private Playwright directory.');
+        if (!@mkdir($directory, 0700) || !chmod($directory, 0700)) {
+            throw new RuntimeException(sprintf('Failed to create a private directory in: %s', $parent));
         }
 
         return $directory;

@@ -23,10 +23,10 @@ final class StorageStateFile
     /** @param array<string, mixed> $state */
     public static function save(string $path, array $state): void
     {
-        $json = json_encode($state, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+        $json = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $parent = dirname($path);
 
-        if (!is_dir($parent) && !mkdir($parent, 0700, true) && !is_dir($parent)) {
+        if (!is_dir($parent) && !@mkdir($parent, 0755, true) && !is_dir($parent)) {
             throw new RuntimeException(sprintf('Failed to create directory: %s', $parent));
         }
 

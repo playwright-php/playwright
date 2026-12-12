@@ -215,6 +215,37 @@ class BrowserContextTest extends TestCase
     }
 
     #[Test]
+    public function itSavesStorageStateToAnOwnerOnlyFile(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->markTestSkipped('POSIX file modes are required.');
+        }
+
+        $page = $this->context->newPage();
+        $this->installRouteServer($page, [
+            '/index.html' => '<h1>Hello</h1>',
+        ]);
+        $page->goto($this->routeUrl('/index.html'));
+        $page->evaluate('localStorage.setItem("foo", "bar")');
+
+        $directory = sys_get_temp_dir().'/playwright-state-'.bin2hex(random_bytes(8));
+        $path = $directory.'/state.json';
+
+        try {
+            $storageState = $this->context->storageState($path);
+            clearstatcache();
+
+            $this->assertSame(0600, fileperms($path) & 0777);
+            $this->assertSame($storageState, json_decode((string) file_get_contents($path), true));
+            $this->assertSame([basename($path)], array_values(array_diff((array) scandir($directory), ['.', '..'])));
+        } finally {
+            @unlink($path);
+            @rmdir($directory);
+            $page->close();
+        }
+    }
+
+    #[Test]
     public function itSetsGeolocation(): void
     {
         $this->context->grantPermissions(['geolocation']);

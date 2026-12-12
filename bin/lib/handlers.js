@@ -170,8 +170,7 @@ class APIRequestHandler extends BaseHandler {
   }
 
   async storageState(command) {
-    const options = command.path ? { path: command.path } : {};
-    return { storageState: await this.requestContext(command.contextId).storageState(options) };
+    return { storageState: await this.requestContext(command.contextId).storageState() };
   }
 
   async dispose(command) {

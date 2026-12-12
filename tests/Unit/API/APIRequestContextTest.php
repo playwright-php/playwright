@@ -170,7 +170,6 @@ final class APIRequestContextTest extends TestCase
             ->with([
                 'action' => 'api.storageState',
                 'contextId' => 'context_1',
-                'path' => null,
             ])
             ->willReturn(['storageState' => $state]);
 
