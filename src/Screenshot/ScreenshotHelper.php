@@ -74,7 +74,25 @@ final class ScreenshotHelper
      */
     public static function slugifyUrl(string $url, int $maxLength = 40): string
     {
-        $slug = preg_replace('#^(https?://)?(www\.)?#i', '', $url);
+        // Credentials, query strings and fragments can carry secrets: keep host, port and path only.
+        $parts = parse_url($url);
+        if (false !== $parts && isset($parts['host'])) {
+            $url = $parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '').($parts['path'] ?? '');
+        } else {
+            $url = preg_replace('/[,?#].*$/s', '', $url) ?? '';
+        }
+
+        return self::slugifyName(preg_replace('#^https?://#i', '', $url) ?? '', $maxLength);
+    }
+
+    /**
+     * Slugify a name, such as a screenshot suffix, for use in filenames.
+     *
+     * @internal
+     */
+    public static function slugifyName(string $name, int $maxLength = 40): string
+    {
+        $slug = preg_replace('#^www\.#i', '', $name);
         if (null === $slug) {
             $slug = 'invalid-url';
         }

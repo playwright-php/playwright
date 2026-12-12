@@ -50,13 +50,18 @@ class ScreenshotHelperTest extends TestCase
         return [
             ['https://example.com', 'example-com'],
             ['https://www.github.com/user/repo', 'github-com-user-repo'],
-            ['http://api.service.com/v1/users?id=123', 'api-service-com-v1-users-id-123'],
+            ['http://api.service.com/v1/users?id=123', 'api-service-com-v1-users'],
             ['https://sub.domain.co.uk/path/file.html', 'sub-domain-co-uk-path-file-html'],
             ['invalid-chars!@#$%^&*()', 'invalid-chars'],
             ['!@#$%^&*()', 'screenshot'],
             ['', 'screenshot'],
             ['https://sub.domain.co.uk/path/file.html', 'sub-domain', 11],
             ['https://example.com/very-long-path-that-exceeds-the-maximum-length-limit', 'example-com-very-lon', 20],
+            ['http://localhost:8888/page2.html', 'localhost-8888-page2-html'],
+            ['https://alice:password@example.com/private-token?key=query-secret#fragment-secret', 'example-com-private-token'],
+            ['https://app.test/reset?token=abc123', 'app-test-reset'],
+            ['about:blank', 'about-blank'],
+            ['data:text/html,<h1>secret</h1>', 'data-text-html'],
         ];
     }
 
