@@ -23,6 +23,16 @@ use Playwright\Page\PageInterface;
 #[CoversClass(LocatorDecorator::class)]
 final class LocatorDecoratorTest extends TestCase
 {
+    public function testEveryDelegatePreservesNamedArgumentsAndReturnType(): void
+    {
+        foreach ((new \ReflectionClass(LocatorInterface::class))->getMethods() as $contract) {
+            $delegate = new \ReflectionMethod(LocatorDecorator::class, $contract->name);
+            $this->assertSame(array_map(strval(...), $contract->getParameters()), array_map(strval(...), $delegate->getParameters()), $contract->name);
+            $type = (string) $contract->getReturnType();
+            $this->assertSame('self' === $type ? LocatorInterface::class : $type, (string) $delegate->getReturnType(), $contract->name);
+        }
+    }
+
     public function testForwardsActionsAndPreservesNativeLocatorIdentity(): void
     {
         $root = $this->createMock(LocatorInterface::class);
