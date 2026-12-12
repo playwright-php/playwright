@@ -21,6 +21,7 @@
 - `Page::waitForFunction()` evaluates an expression in the page, never in the server process (#215)
 - Each message from the server reaches its handler once, even when an event handler sends a request, and replies that no request waits for are dropped instead of kept in memory (#219)
 - A 30-second idle timeout ends a call when the Playwright server stops responding, instead of hanging forever (#227)
+- `BrowserContext::deleteCookie()` also removes partitioned, `__Secure-` and `__Host-` cookies with that name (#223)
 
 ## [1.6.0] - 2026-11-07
 

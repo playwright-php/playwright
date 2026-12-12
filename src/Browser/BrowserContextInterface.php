@@ -58,7 +58,9 @@ interface BrowserContextInterface
     public function setExtraHTTPHeaders(array $headers): void;
 
     /**
-     * @param array<array{domain: string, name: string, path: string}> $options
+     * Clears the cookies that match every given filter; without a filter, clears all cookies.
+     *
+     * @param array{name?: string, domain?: string, path?: string} $options
      */
     public function clearCookies(array $options = []): void;
 
