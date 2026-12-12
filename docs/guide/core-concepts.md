@@ -108,3 +108,37 @@ Response handles remain available for repeated reads while their page is open an
 ## Private browser output
 
 Generated screenshot and PDF names include the host and path of the page, without URL credentials, query parameters, or fragments. `pdfContent()` returns bytes directly without creating a temporary file.
+
+## Domain locators
+
+Extend `LocatorDecorator` to add operations to a locator. Each call resolves the
+underlying locator in the current document.
+
+~~~php
+use Playwright\Locator\LocatorDecorator;
+use Playwright\Testing\PlaywrightTestCase;
+
+final class Editor extends LocatorDecorator
+{
+    public function save(): void
+    {
+        $this->getByRole('button', ['name' => 'Save'])->click();
+    }
+}
+
+final class EditorTest extends PlaywrightTestCase
+{
+    public function testSave(): void
+    {
+        $this->page->goto('https://example.test/edit');
+        $editor = new Editor($this->page->locator('article'));
+
+        $editor->save();
+
+        $this->expect($editor)->toContainText('Saved');
+    }
+}
+~~~
+
+Methods that select another element return the underlying locator. Wrap that
+locator explicitly when the next element has its own domain operations.

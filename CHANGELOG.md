@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- `LocatorDecorator` delegates native locator operations for domain-specific locators
 - WebP screenshots through `type: 'webp'` in `ScreenshotOptions` and `LocatorScreenshotOptions` (#206)
 - `ScreenshotOptions::$style` applies CSS while a page screenshot is taken, like `LocatorScreenshotOptions::$style` (#210)
 - `Page::screenshotAuto()` accepts `ScreenshotOptions`, like `Page::screenshot()` (#210)
