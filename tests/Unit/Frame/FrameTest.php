@@ -80,6 +80,17 @@ class FrameTest extends TestCase
         $this->assertTrue($frame->isDetached());
     }
 
+    public function testIsDetachedWhenPageIsClosed(): void
+    {
+        $page = $this->createMock(PageInterface::class);
+        $page->method('isClosed')->willReturn(true);
+        $frame = new Frame($this->transport, $this->pageId, 'iframe#auth', $this->logger, $page);
+
+        $this->transport->expects($this->never())->method('send');
+
+        $this->assertTrue($frame->isDetached());
+    }
+
     public function testEvaluateSendsExpressionAndArgument(): void
     {
         $frame = new Frame($this->transport, $this->pageId, 'iframe#auth', $this->logger);

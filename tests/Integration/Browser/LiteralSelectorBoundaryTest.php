@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the community-maintained Playwright PHP project.
+ * It is not affiliated with or endorsed by Microsoft.
+ *
+ * (c) 2025-Present - Playwright PHP - https://github.com/playwright-php
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Playwright\Tests\Integration\Browser;
+
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Playwright\Testing\PlaywrightTestCaseTrait;
+
+#[CoversNothing]
+final class LiteralSelectorBoundaryTest extends TestCase
+{
+    use PlaywrightTestCaseTrait;
+
+    protected function setUp(): void
+    {
+        $this->setUpPlaywright();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->tearDownPlaywright();
+    }
+
+    #[DataProvider('literalValues')]
+    public function testLiteralLocatorsAndFiltersKeepTheirScope(string $value): void
+    {
+        $escaped = htmlspecialchars($value, ENT_QUOTES);
+        $markup = '<section><img alt="'.$escaped.'"><input placeholder="'.$escaped.'"><p data-testid="'.$escaped.'" title="'.$escaped.'">'.$escaped.'</p></section><p id="unrelated">outside</p>';
+        $this->page->setContent($markup.'<iframe id="literal" name="literal" srcdoc="'.htmlspecialchars($markup, ENT_QUOTES).'"></iframe>');
+        $frame = $this->page->frame(['name' => 'literal']);
+        $this->assertNotNull($frame);
+        $scopes = [$this->page, $this->page->locator('section'), $frame, $this->page->frameLocator('#literal')];
+
+        foreach ($scopes as $scope) {
+            $this->assertSame(1, $scope->getByTestId($value)->count());
+            $this->assertSame(1, $scope->getByAltText($value)->count());
+            $this->assertSame(1, $scope->getByPlaceholder($value)->count());
+            $this->assertSame(1, $scope->getByTitle($value)->count());
+            $this->assertSame(1, $scope->getByText($value)->count());
+        }
+
+        $this->assertSame(1, $this->page->getByText($value, ['exact' => true])->count());
+        $this->assertSame(1, $this->page->locator('section p')->filter(['hasText' => $value])->count());
+        $this->assertSame(0, $this->page->locator('section p')->filter(['hasNotText' => $value])->count());
+        $this->assertSame(0, $this->page->locator('section p')->filter(['hasText' => '"), #unrelated, :has-text("missing'])->count());
+    }
+
+    public function testScopedGetByTextKeepsMatchingOwnTextNodes(): void
+    {
+        $this->page->setContent('<section><button>Hello <b>world</b></button><p>Foo <i>bar</i></p></section>');
+
+        $this->assertSame(1, $this->page->locator('section')->getByText('Hello')->count());
+        $this->assertSame(0, $this->page->locator('section')->getByText('Foo bar')->count());
+        $this->assertSame(1, $this->page->mainFrame()->getByText('Hello')->count());
+    }
+
+    public function testFilterAppliesToRoleLocators(): void
+    {
+        $this->page->setContent('<button>Save</button><button>Cancel</button><div><button>Save</button></div>');
+
+        $this->assertSame(2, $this->page->getByRole('button')->filter(['hasText' => 'Save'])->count());
+    }
+
+    public function testFilterAppliesToEveryMemberOfASelectorList(): void
+    {
+        $this->page->setContent('<h1>title</h1><p>para</p>');
+
+        $this->assertSame(1, $this->page->locator('h1, p')->filter(['hasText' => 'para'])->count());
+    }
+
+    public function testFilterAcceptsNonCssHasLocators(): void
+    {
+        $this->page->setContent('<div><button>Save</button></div><div><span>text</span></div>');
+
+        $this->assertSame(1, $this->page->locator('div')->filter(['has' => $this->page->getByRole('button')])->count());
+        $this->assertSame(1, $this->page->locator('div')->filter(['hasNot' => $this->page->getByRole('button')])->count());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function literalValues(): iterable
+    {
+        yield 'selector list' => ['"), #unrelated, :has-text("'];
+        yield 'whitespace and escapes' => ["quoted\\ value\n >> café"];
+    }
+}

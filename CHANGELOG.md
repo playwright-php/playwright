@@ -25,6 +25,9 @@
 - A 30-second idle timeout ends a call when the Playwright server stops responding, instead of hanging forever (#227)
 - `BrowserContext::deleteCookie()` also removes partitioned, `__Secure-` and `__Host-` cookies with that name (#223)
 - Debug logs leave out request payloads such as `fill()` values and PDF header and footer templates, and `PlaywrightClient::launchServer()` options are redacted (#222)
+- `getByAltText()`, `getByLabel()`, `getByPlaceholder()`, `getByTestId()`, `getByTitle()` and `getByText()` match values containing quotes, backslashes or line breaks, as in Playwright; a CSS attribute value with a null byte throws `InvalidArgumentException` (#217)
+- `Locator::filter()` works on role, text and other non-CSS locators, applies to every member of a CSS selector list and accepts any `has`/`hasNot` locator, as in Playwright; `getSelector()` shows the filters as separate `internal:has*` steps (#217)
+- `Frame::isDetached()` returns `true` once its page is closed (#217)
 
 ## [1.6.0] - 2026-11-07
 
