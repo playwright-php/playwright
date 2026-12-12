@@ -19,8 +19,6 @@ use Playwright\Exception\RuntimeException;
 /** @internal */
 final class PrivateDirectory
 {
-    private static ?string $artifactDirectory = null;
-
     public static function create(string $parent): string
     {
         $directory = rtrim($parent, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'playwright-'.bin2hex(random_bytes(16));
@@ -30,10 +28,5 @@ final class PrivateDirectory
         }
 
         return $directory;
-    }
-
-    public static function artifacts(): string
-    {
-        return self::$artifactDirectory ??= self::create(sys_get_temp_dir());
     }
 }

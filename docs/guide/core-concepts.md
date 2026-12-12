@@ -101,4 +101,4 @@ Response handles remain available for repeated reads while their page is open an
 
 ## Private browser output
 
-Automatic screenshots and PDFs use a private, randomly named temporary directory unless `screenshotDir` is configured. Generated names include the hostname, without URL credentials, paths, query parameters, or fragments. `pdfContent()` returns bytes directly without creating a temporary file.
+Generated screenshot and PDF names include the hostname, without URL credentials, paths, query parameters, or fragments. `pdfContent()` returns bytes directly without creating a temporary file.
