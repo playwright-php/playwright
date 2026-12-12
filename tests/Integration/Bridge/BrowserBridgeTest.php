@@ -21,7 +21,7 @@ use Symfony\Component\Process\Process;
 #[CoversNothing]
 final class BrowserBridgeTest extends TestCase
 {
-    public function testBridgeBoundariesAndResourceLifetimes(): void
+    public function testChromiumArgumentsLeaveTheSandboxToPlaywright(): void
     {
         $process = new Process(['node', '--test', __DIR__.'/browser.test.cjs']);
         $process->setTimeout(30);
