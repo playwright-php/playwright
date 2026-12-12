@@ -18,6 +18,7 @@
 - Screenshots taken without a path use the extension of their `type` instead of always `.png` (#207)
 - The `mask` option of `Page::screenshot()` and `Locator::screenshot()` covers the given locators instead of failing in the driver; other values throw `InvalidArgumentException` (#209)
 - A locator assertion on a locator that resolves to several elements fails at once with Playwright's strict mode message instead of waiting for its timeout (#226)
+- `chromiumSandbox: true` launches Chromium with its sandbox; the server no longer adds `--no-sandbox` on its own (#216)
 - `Frame::waitForFunction()` and `Locator::waitForFunction()` call a function given as a string and wait for its result instead of returning at once (#215)
 - `Page::waitForFunction()` evaluates an expression in the page, never in the server process (#215)
 - Each message from the server reaches its handler once, even when an event handler sends a request, and replies that no request waits for are dropped instead of kept in memory (#219)
