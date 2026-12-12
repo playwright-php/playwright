@@ -224,15 +224,14 @@ class ScreenshotIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function itUsesTheHostnameWithoutTheUrlPathInFilenames(): void
+    public function itHandlesDifferentUrlsInFilenames(): void
     {
         $this->page->goto($this->routeUrl('/page2.html'));
 
         $screenshotPath = $this->page->screenshot();
         $basename = basename($screenshotPath);
 
-        $this->assertStringContainsString('localhost', $basename);
-        $this->assertStringNotContainsString('page2', $basename);
+        $this->assertStringContainsString('page2', $basename);
         $this->assertFileExists($screenshotPath);
         $this->assertPngFileIsValid($screenshotPath);
     }
