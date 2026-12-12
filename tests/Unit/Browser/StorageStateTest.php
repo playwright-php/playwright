@@ -376,6 +376,26 @@ final class StorageStateTest extends TestCase
     }
 
     #[Test]
+    public function itSavesToAnOwnerOnlyFile(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->markTestSkipped('POSIX file modes are required.');
+        }
+
+        $filePath = $this->tempDir.'/storage.json';
+        $previousMask = umask(0022);
+
+        try {
+            (new StorageState())->saveToFile($filePath);
+            clearstatcache();
+
+            $this->assertSame(0600, fileperms($filePath) & 0777);
+        } finally {
+            umask($previousMask);
+        }
+    }
+
+    #[Test]
     public function itDetectsEmptyState(): void
     {
         $emptyState = new StorageState();
