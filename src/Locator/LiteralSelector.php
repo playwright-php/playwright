@@ -14,13 +14,15 @@ declare(strict_types=1);
 
 namespace Playwright\Locator;
 
+use Playwright\Exception\InvalidArgumentException;
+
 /** @internal */
 final class LiteralSelector
 {
     public static function css(string $value): string
     {
         if (str_contains($value, "\0")) {
-            throw new \InvalidArgumentException('CSS selector values cannot contain null bytes.');
+            throw new InvalidArgumentException('CSS selector values cannot contain null bytes.');
         }
 
         return '"'.str_replace(

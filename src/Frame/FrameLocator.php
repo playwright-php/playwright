@@ -98,7 +98,7 @@ final class FrameLocator implements \Stringable, FrameLocatorInterface
      */
     public function getByText(string $text, array $options = []): LocatorInterface
     {
-        return $this->locator('internal:text='.LiteralSelector::text($text).'s');
+        return $this->locator('text="'.addcslashes($text, '\\"').'"');
     }
 
     /**

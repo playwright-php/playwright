@@ -16,6 +16,7 @@ namespace Playwright\Tests\Unit\Locator;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Playwright\Exception\InvalidArgumentException;
 use Playwright\Locator\LiteralSelector;
 
 #[CoversClass(LiteralSelector::class)]
@@ -23,7 +24,7 @@ final class LiteralSelectorTest extends TestCase
 {
     public function testNullBytesAreRejectedInsteadOfSelectingReplacementCharacters(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         LiteralSelector::css("value\0suffix");
     }
 }

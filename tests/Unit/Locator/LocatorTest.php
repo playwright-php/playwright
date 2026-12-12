@@ -648,7 +648,7 @@ final class LocatorTest extends TestCase
     {
         $result = $this->locator->getByText('Hello');
         $this->assertInstanceOf(Locator::class, $result);
-        $this->assertSame('Locator(selector=".element >> internal:text="Hello"s")', (string) $result);
+        $this->assertSame('Locator(selector=".element >> text="Hello"")', (string) $result);
     }
 
     public function testGetByRole(): void

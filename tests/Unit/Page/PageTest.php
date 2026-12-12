@@ -264,7 +264,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByText('Hello World');
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:text="Hello World"i', $locator->getSelector());
+        $this->assertSame('internal:text=/Hello World/i', $locator->getSelector());
     }
 
     public function testGetByTextBuildsExactSelector(): void

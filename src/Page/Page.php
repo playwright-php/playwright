@@ -1559,7 +1559,11 @@ final class Page implements PageInterface, EventDispatcherInterface
             return \sprintf('internal:text=%s', $text->pattern);
         }
 
-        return 'internal:text='.LiteralSelector::text($text).($exact ? 's' : 'i');
+        if ($exact) {
+            return 'internal:text='.LiteralSelector::text($text).'s';
+        }
+
+        return \sprintf('internal:text=/%s/i', preg_quote($text, '/'));
     }
 
     private static function buildAttrSelector(string $attr, string|Regex $text, bool $exact): string

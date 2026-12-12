@@ -441,7 +441,7 @@ final class Locator implements \Stringable, LocatorInterface
     {
         $options = GetByOptions::from($options);
 
-        return $this->locator('internal:text='.LiteralSelector::text($text).'s');
+        return $this->locator('text="'.addcslashes($text, '\\"').'"');
     }
 
     /**

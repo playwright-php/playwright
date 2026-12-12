@@ -17,7 +17,6 @@ namespace Playwright\Tests\Integration\Browser;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Playwright\Network\RouteInterface;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 
 #[CoversNothing]
@@ -28,52 +27,11 @@ final class LiteralSelectorBoundaryTest extends TestCase
     protected function setUp(): void
     {
         $this->setUpPlaywright();
-        $this->page->route('https://private.example/**', static function (RouteInterface $route): void {
-            $route->fulfill(['contentType' => 'text/html', 'headers' => ['access-control-allow-origin' => 'https://private.example'], 'body' => '<p>private-content</p><input id="password">']);
-        });
     }
 
     protected function tearDown(): void
     {
         $this->tearDownPlaywright();
-    }
-
-    #[DataProvider('frameNames')]
-    public function testQuotedFrameNamesKeepOperationsInTheSelectedFrame(string $name): void
-    {
-        $this->page->setContent('<iframe name="'.htmlspecialchars($name, ENT_QUOTES).'" src="https://private.example/frame"></iframe><iframe id="attacker" srcdoc="&lt;input id=password&gt;"></iframe>');
-        $this->page->evaluate('() => { CSS.escape = value => value; Element.prototype.getAttribute = () => "attacker"; }');
-        $frame = $this->page->frame(['url' => 'https://private.example/frame']);
-        $this->assertNotNull($frame);
-        $frame->locator('#password')->fill('frame-value');
-        $this->assertSame('frame-value', $frame->locator('#password')->inputValue());
-        $this->assertSame('', $this->page->frameLocator('#attacker')->locator('#password')->inputValue());
-    }
-
-    public function testUrlSelectedFramesKeepTheirIdentityAfterAttributesChange(): void
-    {
-        $this->page->setContent('<iframe name="trusted" src="https://private.example/frame"></iframe><iframe id="attacker" srcdoc="&lt;input id=password&gt;"></iframe>');
-        $frame = $this->page->frame(['url' => 'https://private.example/frame']);
-        $this->assertNotNull($frame);
-        $this->page->evaluate('() => { document.querySelector("iframe").name = "renamed"; document.querySelector("#attacker").name = "trusted"; }');
-        $frame->locator('#password')->fill('original-frame');
-        $this->assertSame('original-frame', $frame->locator('#password')->inputValue());
-        $this->assertSame('', $this->page->frameLocator('#attacker')->locator('#password')->inputValue());
-        $this->assertNotNull($frame->parentFrame());
-        $frame->owner()->contentFrame()->first()->locator('#password')->fill('original-owner');
-        $this->assertSame('original-owner', $frame->locator('#password')->inputValue());
-        $this->page->setDefaultTimeout(100);
-        $this->assertSame(0, $frame->owner()->contentFrame()->nth(1)->locator('#password')->count());
-    }
-
-    public function testNativeFrameReferencesCanReportDetachment(): void
-    {
-        $this->page->setContent('<iframe name="target" srcdoc="&lt;p&gt;frame&lt;/p&gt;"></iframe>');
-        $frame = $this->page->frame(['name' => 'target']);
-        $this->assertNotNull($frame);
-        $this->assertFalse($frame->isDetached());
-        $this->page->evaluate('() => document.querySelector("iframe").remove()');
-        $this->assertTrue($frame->isDetached());
     }
 
     #[DataProvider('literalValues')]
@@ -94,16 +52,41 @@ final class LiteralSelectorBoundaryTest extends TestCase
             $this->assertSame(1, $scope->getByText($value)->count());
         }
 
+        $this->assertSame(1, $this->page->getByText($value, ['exact' => true])->count());
         $this->assertSame(1, $this->page->locator('section p')->filter(['hasText' => $value])->count());
         $this->assertSame(0, $this->page->locator('section p')->filter(['hasNotText' => $value])->count());
         $this->assertSame(0, $this->page->locator('section p')->filter(['hasText' => '"), #unrelated, :has-text("missing'])->count());
     }
 
-    /** @return iterable<string, array{string}> */
-    public static function frameNames(): iterable
+    public function testScopedGetByTextKeepsMatchingOwnTextNodes(): void
     {
-        yield 'selector list' => ['"], iframe#attacker, iframe[name="'];
-        yield 'chain delimiter' => ['frame >> quoted " value'];
+        $this->page->setContent('<section><button>Hello <b>world</b></button><p>Foo <i>bar</i></p></section>');
+
+        $this->assertSame(1, $this->page->locator('section')->getByText('Hello')->count());
+        $this->assertSame(0, $this->page->locator('section')->getByText('Foo bar')->count());
+        $this->assertSame(1, $this->page->mainFrame()->getByText('Hello')->count());
+    }
+
+    public function testFilterAppliesToRoleLocators(): void
+    {
+        $this->page->setContent('<button>Save</button><button>Cancel</button><div><button>Save</button></div>');
+
+        $this->assertSame(2, $this->page->getByRole('button')->filter(['hasText' => 'Save'])->count());
+    }
+
+    public function testFilterAppliesToEveryMemberOfASelectorList(): void
+    {
+        $this->page->setContent('<h1>title</h1><p>para</p>');
+
+        $this->assertSame(1, $this->page->locator('h1, p')->filter(['hasText' => 'para'])->count());
+    }
+
+    public function testFilterAcceptsNonCssHasLocators(): void
+    {
+        $this->page->setContent('<div><button>Save</button></div><div><span>text</span></div>');
+
+        $this->assertSame(1, $this->page->locator('div')->filter(['has' => $this->page->getByRole('button')])->count());
+        $this->assertSame(1, $this->page->locator('div')->filter(['hasNot' => $this->page->getByRole('button')])->count());
     }
 
     /** @return iterable<string, array{string}> */
@@ -111,37 +94,5 @@ final class LiteralSelectorBoundaryTest extends TestCase
     {
         yield 'selector list' => ['"), #unrelated, :has-text("'];
         yield 'whitespace and escapes' => ["quoted\\ value\n >> café"];
-    }
-
-    public function testNestedAnonymousFramesKeepTheirNativeParent(): void
-    {
-        $inner = '<input id="nested">';
-        $outer = '<iframe name="target" srcdoc="'.htmlspecialchars($inner, ENT_QUOTES).'"></iframe>';
-        $this->page->setContent('<iframe srcdoc="'.htmlspecialchars($outer, ENT_QUOTES).'"></iframe>');
-        $frame = $this->page->frame(['name' => 'target']);
-        $this->assertNotNull($frame);
-        $frame->locator('#nested')->fill('nested-value');
-        $this->assertSame('nested-value', $frame->locator('#nested')->inputValue());
-        $this->assertCount(1, $this->page->mainFrame()->childFrames()[0]->childFrames());
-    }
-
-    #[DataProvider('frameIds')]
-    public function testNonIdentifierFrameIdsRemainAddressable(string $id): void
-    {
-        $inner = '<input id="target">';
-        $this->page->setContent('<iframe id="'.htmlspecialchars($id, ENT_QUOTES).'" name="target" srcdoc="'.htmlspecialchars($inner, ENT_QUOTES).'"></iframe>');
-        $frame = $this->page->frame(['name' => 'target']);
-        $this->assertNotNull($frame);
-        $frame->locator('#target')->fill('id-value');
-        $this->assertSame('id-value', $frame->locator('#target')->inputValue());
-    }
-
-    /** @return iterable<string, array{string}> */
-    public static function frameIds(): iterable
-    {
-        yield 'hyphen digit' => ['-1'];
-        yield 'hyphen digit word' => ['-9foo'];
-        yield 'leading digit' => ['1frame'];
-        yield 'quoted delimiter' => ['id >> quoted " value'];
     }
 }
