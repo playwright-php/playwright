@@ -265,7 +265,7 @@ final class JsonRpcTransport implements TransportInterface
             return $this->client->sendRaw($message, $timeoutMs);
         } catch (\Throwable $e) {
             $this->logger->error('JSON-RPC send failed', [
-                'exceptionType' => $e::class,
+                'error' => $e->getMessage(),
                 'action' => $message['action'] ?? 'unknown',
             ]);
             throw $e;
@@ -340,7 +340,7 @@ final class JsonRpcTransport implements TransportInterface
             $this->sendAsyncMessage($message);
         } catch (\Throwable $e) {
             $this->logger->warning('JSON-RPC sendAsync failed', [
-                'exceptionType' => $e::class,
+                'error' => $e->getMessage(),
                 'method' => $message['action'] ?? 'unknown',
             ]);
         }

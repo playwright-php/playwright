@@ -174,7 +174,7 @@ final class ProcessJsonRpcClient extends JsonRpcClient implements JsonRpcClientI
         $stderr = $this->process->getIncrementalErrorOutput();
         $this->process->clearErrorOutput();
         if ('' !== $stderr) {
-            $this->logger->warning('Process stderr', ['bytes' => strlen($stderr)]);
+            $this->logger->warning('Process stderr', ['stderr' => Sanitizer::sanitizeString($stderr)]);
         }
 
         $this->processAndDispatchMessages();
@@ -210,7 +210,7 @@ final class ProcessJsonRpcClient extends JsonRpcClient implements JsonRpcClientI
 
                     return;
                 }
-                $this->logger->warning('Received non-array JSON from process');
+                $this->logger->warning('Received non-array JSON from process', ['message' => $messageContent]);
 
                 return;
             }
@@ -272,6 +272,7 @@ final class ProcessJsonRpcClient extends JsonRpcClient implements JsonRpcClientI
                 return;
             }
             $this->logger->warning('Failed to parse JSON from process', [
+                'message' => $messageContent,
                 'error' => $e->getMessage(),
             ]);
         }

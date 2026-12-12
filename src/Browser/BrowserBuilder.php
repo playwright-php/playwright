@@ -188,6 +188,8 @@ final class BrowserBuilder
     {
         $this->logger->info('Connecting to browser server', [
             'browser' => $this->browserType,
+            'wsEndpoint' => Sanitizer::sanitizeUrl($wsEndpoint),
+            'options' => Sanitizer::sanitizeParams($options),
         ]);
 
         $payload = [
@@ -239,6 +241,8 @@ final class BrowserBuilder
     {
         $this->logger->info('Connecting over CDP', [
             'browser' => $this->browserType,
+            'endpointURL' => Sanitizer::sanitizeUrl($endpointURL),
+            'options' => Sanitizer::sanitizeParams($options),
         ]);
 
         $response = $this->transport->send([

@@ -299,7 +299,7 @@ class BrowserBuilderTest extends TestCase
         $logger->expects($this->once())
             ->method('info')
             ->with('Launching browser', $this->callback(static function (array $context): bool {
-                return ['browser' => 'chromium'] === $context;
+                return '[REDACTED]' === $context['options']['proxy']['password'];
             }));
 
         $transport = $this->createMock(TransportInterface::class);

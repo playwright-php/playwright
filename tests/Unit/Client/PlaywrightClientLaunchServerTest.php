@@ -20,6 +20,7 @@ use Playwright\BrowserServer\BrowserServerInterface;
 use Playwright\Configuration\PlaywrightConfigBuilder;
 use Playwright\Exception\MissingDependencyException;
 use Playwright\PlaywrightClient;
+use Playwright\Tests\Mocks\TestLogger;
 use Playwright\Transport\TransportInterface;
 use Psr\Log\NullLogger;
 
@@ -62,5 +63,19 @@ final class PlaywrightClientLaunchServerTest extends TestCase
         $this->expectExceptionMessage('vendor/bin/playwright-install --browsers');
 
         $client->launchServer('chromium');
+    }
+
+    public function testLaunchServerRedactsLoggedOptions(): void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->method('send')->willReturn(['serverId' => 'server_1', 'wsEndpoint' => 'ws://127.0.0.1:12345']);
+        $logger = new TestLogger();
+        $client = new PlaywrightClient($transport, $logger, PlaywrightConfigBuilder::create()->build());
+
+        $client->launchServer('chromium', ['proxy' => ['server' => 'http://proxy:8080', 'password' => 'proxy-secret']]);
+
+        $logs = json_encode($logger->records, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('proxy-secret', $logs);
+        $this->assertStringContainsString('proxy:8080', $logs);
     }
 }

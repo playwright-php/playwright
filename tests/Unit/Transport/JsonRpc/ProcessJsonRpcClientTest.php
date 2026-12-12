@@ -182,8 +182,7 @@ final class ProcessJsonRpcClientTest extends TestCase
         $warnings = array_values(array_filter($this->logger->records, static fn (array $record): bool => 'warning' === $record['level']));
         $this->assertCount(1, $warnings);
         $this->assertSame('Process stderr', $warnings[0]['message']);
-        $this->assertArrayNotHasKey('stderr', $warnings[0]['context']);
-        $this->assertSame(strlen('Authorization: Bearer example-credential'), $warnings[0]['context']['bytes']);
+        $this->assertStringNotContainsString('example-credential', $warnings[0]['context']['stderr']);
     }
 
     public function testInputStreamWriteFailureThrowsNetworkException(): void

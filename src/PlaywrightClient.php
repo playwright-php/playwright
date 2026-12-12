@@ -74,7 +74,7 @@ class PlaywrightClient
     public function launchServer(string $browser, array $options = []): BrowserServerInterface
     {
         $this->connect();
-        $this->logger->debug('Launching browser server', ['browser' => $browser]);
+        $this->logger->debug('Launching browser server', ['browser' => $browser, 'options' => Sanitizer::sanitizeParams($options)]);
 
         $response = $this->transport->send([
             'action' => 'launchServer',
