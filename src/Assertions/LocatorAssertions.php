@@ -628,19 +628,36 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
 
     private function assertAccessibleText(string $matcher, string $kind, string $expected, ?AssertionOptions $options, string $expectedMessage, string $negatedMessage): self
     {
-        $payload = [
-            'kind' => $kind,
-            'expected' => $expected,
-            'ignoreCase' => true === $options?->ignoreCase,
-        ];
+        $ignoreCase = true === $options?->ignoreCase;
+        $result = null;
+        $subject = 'description' === $kind ? LocatorDecorator::unwrap($this->locator) : null;
+        $check = function () use ($kind, $subject, $expected, $ignoreCase, &$result): bool {
+            if ($subject instanceof Locator) {
+                // A failed read must not report a previous attempt.
+                $result = null;
+                $result = $subject->checkAccessibleDescription($expected, $ignoreCase);
 
-        return $this->assertState(
-            fn (): bool => true === $this->locator->evaluate(self::ACCESSIBLE_TEXT_JS, $payload),
-            $matcher,
-            $options,
-            $expectedMessage,
-            $negatedMessage,
-        );
+                return true === $result;
+            }
+
+            return true === $this->locator->evaluate(self::ACCESSIBLE_TEXT_JS, [
+                'kind' => $kind,
+                'expected' => $expected,
+                'ignoreCase' => $ignoreCase,
+            ]);
+        };
+
+        try {
+            return $this->assertState($check, $matcher, $options, $expectedMessage, $negatedMessage);
+        } catch (AssertionException $error) {
+            if (!is_string($result)) {
+                throw $error;
+            }
+
+            $message = $options->message ?? sprintf('%s Received "%s".', $error->getMessage(), $result);
+
+            throw new AssertionException($message, $result, $expected, $error);
+        }
     }
 
     /**

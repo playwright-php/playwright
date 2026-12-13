@@ -124,10 +124,10 @@ interface LocatorAssertionsInterface
     /**
      * Asserts the element's accessible description.
      *
-     * Resolves the first non-empty of aria-description, aria-describedby and
-     * the title attribute, which is short of the full accessible description
-     * computation. Whitespace is collapsed on both sides and
-     * AssertionOptions::$ignoreCase relaxes the comparison.
+     * Playwright locators use the browser matcher, including aria-describedby
+     * references and hidden text rules. Custom locator implementations use
+     * the attribute and textContent fallback. Set AssertionOptions::$ignoreCase
+     * to ignore case.
      */
     public function toHaveAccessibleDescription(string $expected, ?AssertionOptions $options = null): self;
 
