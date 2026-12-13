@@ -61,14 +61,26 @@ final class LocatorTextsAndEmptyTest extends FunctionalTestCase
 
     public function testMissingElementIsNotEmpty(): void
     {
-        $this->page->setDefaultTimeout(500);
-        $missing = Expect::locator($this->page->locator('#missing'))->withTimeout(100);
-
+        $this->page->setDefaultTimeout(2000);
+        $locator = $this->page->locator('#missing');
+        $started = hrtime(true);
+        $this->assertFalse($locator->isEmpty());
+        $missing = Expect::locator($locator)->withTimeout(100);
         $missing->not()->toBeEmpty();
+        $this->assertLessThan(1000, (hrtime(true) - $started) / 1_000_000);
 
         $this->expectException(AssertionException::class);
         $this->expectExceptionMessage('Expected locator to be empty.');
         $missing->toBeEmpty();
+    }
+
+    public function testEmptinessRequiresASingleMatch(): void
+    {
+        $this->page->setContent('<p></p><p>Save</p>');
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage('resolved to 2 elements');
+        Expect::locator($this->page->locator('p'))->not()->toBeEmpty();
     }
 
     /**

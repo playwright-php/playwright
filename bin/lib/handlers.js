@@ -899,9 +899,17 @@ class LocatorHandler extends BaseHandler {
       // Playwright has no Locator.isEmpty(): this is the check behind expect(locator).toBeEmpty(),
       // the "to.be.empty" branch of InjectedScript.expectSingleElement() in Playwright's
       // packages/injected/src/injectedScript.ts.
-      isEmpty: () => PromiseUtils.wrapValue(locator.evaluate(element => element.nodeName === 'INPUT' || element.nodeName === 'TEXTAREA'
-        ? !element.value
-        : !element.textContent?.trim())),
+      // Resolve and read once so a detached target cannot start a second wait.
+      isEmpty: () => PromiseUtils.wrapValue(locator.evaluateAll((elements, selector) => {
+        if (elements.length === 0) return false;
+        if (elements.length > 1) {
+          throw new Error(`strict mode violation: ${selector} resolved to ${elements.length} elements`);
+        }
+        const [element] = elements;
+        return element.nodeName === 'INPUT' || element.nodeName === 'TEXTAREA'
+          ? !element.value
+          : !element.textContent?.trim();
+      }, locator.toString())),
       allTextContents: () => PromiseUtils.wrapValue(locator.allTextContents()),
       allInnerTexts: () => PromiseUtils.wrapValue(locator.allInnerTexts()),
       textContent: () => PromiseUtils.wrapValue(locator.textContent(command.options)),
