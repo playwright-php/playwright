@@ -33,6 +33,7 @@
 - `Frame::isDetached()` returns `true` once its page is closed (#217)
 - `Page::pdfContent()` returns the PDF without writing a temporary file (#218)
 - Generated screenshot and PDF names no longer include URL credentials, query strings or fragments (#218)
+- A failed storage-state file replacement throws `RuntimeException` without an accompanying PHP warning
 
 ## [1.6.0] - 2026-11-07
 
