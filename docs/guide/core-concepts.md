@@ -78,6 +78,12 @@ immediately, a `Locator` has **auto-waiting** built-in. When you perform an acti
 automatically waits for the element to exist and be in an "actionable" state (e.g., visible, enabled, not obscured)
 before performing the action. This eliminates a major source of flakiness in browser tests.
 
+Locator calls that wait for an element, such as `innerText()`, `inputValue()`
+and `focus()`, use Playwright's default timeout. Set it with
+`Page::setDefaultTimeout()` in milliseconds. If the element never appears,
+the error includes the locator and Playwright's call log. A default of zero
+allows an unlimited wait while the server keeps responding.
+
 ```php
 // Create a locator for the search input field.
 $searchInput = $page->locator('#search-input');

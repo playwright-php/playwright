@@ -443,21 +443,31 @@ final class JsonRpcTransportTest extends TestCase
         ]);
     }
 
-    public function testSendLetsANativeDefaultTimeoutOwnTheDeadline(): void
+    /** @return iterable<string, array{array<string, mixed>, float}> */
+    public static function locatorDeadlines(): iterable
+    {
+        yield 'empty options' => [['action' => 'locator.click', 'options' => []], 0.0];
+        foreach (['blur', 'focus', 'innerHTML', 'innerText', 'inputValue', 'isChecked', 'isDisabled', 'isEditable', 'isEnabled'] as $method) {
+            yield $method => [['action' => 'locator.'.$method], 0.0];
+        }
+        yield 'explicit top-level timeout' => [['action' => 'locator.focus', 'timeout' => 35000], 40000.0];
+        yield 'no native wait' => [['action' => 'locator.count'], 30000.0];
+        yield 'non-locator without options' => [['action' => 'launch'], 30000.0];
+    }
+
+    /** @param array<string, mixed> $message */
+    #[DataProvider('locatorDeadlines')]
+    public function testOnlyWaitingLocatorsOwnTheDefaultDeadline(array $message, float $deadline): void
     {
         $transport = $this->createConnectedTransport(['command' => ['node', 'server.js'], 'timeout' => 30]);
-
         $client = $this->createMock(JsonRpcClient::class);
         $client->expects($this->once())
             ->method('sendRaw')
-            ->with($this->anything(), 0.0)
+            ->with($message, $deadline)
             ->willReturn([]);
         $this->injectClient($transport, $client);
 
-        $transport->send([
-            'action' => 'locator.click',
-            'options' => [],
-        ]);
+        $transport->send($message);
     }
 
     public function testSendDoesNotTreatConfigurationCommandsAsTimedOperations(): void
