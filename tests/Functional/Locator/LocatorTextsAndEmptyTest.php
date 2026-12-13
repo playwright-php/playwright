@@ -16,9 +16,11 @@ namespace Playwright\Tests\Functional\Locator;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Playwright\Assertions\Expect;
 use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\LocatorAssertions;
+use Playwright\Exception\PlaywrightException;
 use Playwright\Locator\Locator;
 use Playwright\Tests\Functional\FunctionalTestCase;
 
@@ -59,19 +61,39 @@ final class LocatorTextsAndEmptyTest extends FunctionalTestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testMissingElementIsNotEmpty(): void
+    public function testIsEmptyRequiresAnElement(): void
+    {
+        $this->expectException(PlaywrightException::class);
+        $this->expectExceptionMessage('resolved to no elements');
+        $this->page->locator('#missing')->isEmpty();
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testMissingElementSatisfiesNeitherAssertion(bool $negated): void
     {
         $this->page->setDefaultTimeout(2000);
-        $locator = $this->page->locator('#missing');
+        $assertion = Expect::locator($this->page->locator('#missing'))->withTimeout(100);
         $started = hrtime(true);
-        $this->assertFalse($locator->isEmpty());
-        $missing = Expect::locator($locator)->withTimeout(100);
-        $missing->not()->toBeEmpty();
+        try {
+            ($negated ? $assertion->not() : $assertion)->toBeEmpty();
+            $this->fail('A missing element cannot satisfy either assertion.');
+        } catch (AssertionException $error) {
+            $this->assertStringContainsString($negated ? 'not to be empty' : 'to be empty', $error->getMessage());
+        }
         $this->assertLessThan(1000, (hrtime(true) - $started) / 1_000_000);
+    }
 
-        $this->expectException(AssertionException::class);
-        $this->expectExceptionMessage('Expected locator to be empty.');
-        $missing->toBeEmpty();
+    #[TestWith(['', false])]
+    #[TestWith(['Ready', true])]
+    public function testAssertionWaitsForAnElement(string $text, bool $negated): void
+    {
+        $this->page->evaluate("text => { setTimeout(() => document.body.appendChild(document.createElement('p')).textContent = text, 100); }", $text);
+        $locator = $this->page->locator('p');
+        $assertion = Expect::locator($locator)->withTimeout(1000);
+        ($negated ? $assertion->not() : $assertion)->toBeEmpty();
+
+        $this->assertSame(1, $locator->count());
     }
 
     public function testEmptinessRequiresASingleMatch(): void

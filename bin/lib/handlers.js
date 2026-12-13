@@ -901,7 +901,8 @@ class LocatorHandler extends BaseHandler {
       // packages/injected/src/injectedScript.ts.
       // Resolve and read once so a detached target cannot start a second wait.
       isEmpty: () => PromiseUtils.wrapValue(locator.evaluateAll((elements, selector) => {
-        if (elements.length === 0) return false;
+        // Both positive and negated assertions retry until an element exists.
+        if (elements.length === 0) throw new Error(`${selector} resolved to no elements`);
         if (elements.length > 1) {
           throw new Error(`strict mode violation: ${selector} resolved to ${elements.length} elements`);
         }
