@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Playwright\Page\Options\PageErrorsOptions;
 use Playwright\Page\Page;
+use Playwright\Page\PageEventHandler;
 use Playwright\PageError\PageErrorInterface;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 
@@ -34,6 +35,34 @@ final class PageErrorsTest extends TestCase
     protected function tearDown(): void
     {
         $this->tearDownPlaywright();
+    }
+
+    public function testPageErrorListenersReceiveEachUncaughtErrorOnTheirPage(): void
+    {
+        $events = $this->page->events();
+        $this->assertInstanceOf(PageEventHandler::class, $events);
+        $received = [];
+        $listener = static function (PageErrorInterface $error) use (&$received): void {
+            $received[] = $error;
+        };
+        $events->on('pageerror', $listener);
+
+        $this->context->newPage()->setContent('<script>throw new Error("other page");</script>');
+        $this->page->setContent(<<<'HTML'
+            <script>console.error("logged"); throw new TypeError("first");</script>
+            <script>throw new RangeError("second");</script>
+            HTML);
+
+        $this->assertSame(['first', 'second'], array_map(static fn (PageErrorInterface $error): string => $error->message(), $received));
+        $this->assertEquals($this->page->pageErrors(), $received);
+
+        $events->removeListener('pageerror', $listener);
+        $this->page->setContent('<script>throw new Error("third");</script>');
+
+        $errors = $this->page->pageErrors(['filter' => 'all']);
+        $this->assertCount(3, $errors);
+        $this->assertSame('third', $errors[2]->message());
+        $this->assertCount(2, $received);
     }
 
     public function testItReadsRecordedErrorsWithoutConsumingThem(): void

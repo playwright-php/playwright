@@ -113,6 +113,24 @@ including errors from previous navigations.
 action, wait for the relevant application state before reading its errors. Messages logged with `console.error()`
 belong to `consoleMessages()` instead.
 
+To observe new errors, register a listener before navigating or triggering an action.
+The built-in page event handler delivers one `PageErrorInterface` per uncaught error
+while PHP communicates with the browser. The listener leaves the recorded history intact.
+
+```php
+use Playwright\Page\PageEventHandler;
+use Playwright\PageError\PageErrorInterface;
+
+$events = $this->page->events();
+self::assertInstanceOf(PageEventHandler::class, $events);
+$messages = [];
+$events->on('pageerror', static function (PageErrorInterface $error) use (&$messages): void {
+    $messages[] = $error->message();
+});
+$this->page->setContent('<script>throw new Error("Missing configuration")</script>');
+self::assertSame(['Missing configuration'], $messages);
+```
+
 ## Working with Frames
 
 If your page uses `<iframe>` elements, you can interact with their content using `$page->frameLocator()`. This returns a

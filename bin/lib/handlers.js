@@ -609,12 +609,12 @@ class PageHandler extends BaseHandler {
     // An empty PHP options bag is [], so its .filter is Array#filter.
     const filter = command.options?.filter;
     const errors = await page.pageErrors(typeof filter === 'string' ? { filter } : {});
+    return { errors: errors.map(PageHandler.serializePageError) };
+  }
+
+  static serializePageError(error) {
     // Error.message and Error.stack are not enumerable and would be lost in JSON.
-    return { errors: errors.map(error => ({
-      name: error.name,
-      message: error.message,
-      stack: error.stack ?? null,
-    })) };
+    return { name: error.name, message: error.message, stack: error.stack ?? null };
   }
 
   async unrouteAll(page, pageId, options) {

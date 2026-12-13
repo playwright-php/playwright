@@ -176,7 +176,7 @@ class PlaywrightServer extends BaseHandler {
   }
 
   setupPageEventListeners(page, pageId) {
-    ['console', 'dialog', 'request', 'response', 'requestfailed', 'download'].forEach(eventName => {
+    ['console', 'pageerror', 'dialog', 'request', 'response', 'requestfailed', 'download'].forEach(eventName => {
       page.on(eventName, ErrorHandler.wrapHandler((eventData) => {
         const params = eventName === 'download' ? this.registerDownload(eventData, page) : this.formatEventParams(eventName, eventData, page);
         sendFramedResponse({ objectId: pageId, event: eventName, params });
@@ -229,6 +229,7 @@ class PlaywrightServer extends BaseHandler {
   formatEventParams(eventName, eventData, page) {
     const formatters = {
       console: () => this.serializeConsoleMessage(eventData),
+      pageerror: () => PageHandler.serializePageError(eventData),
       dialog: () => {
         const dialogId = this.generateId('dialog');
         this.dialogs.set(dialogId, eventData);
