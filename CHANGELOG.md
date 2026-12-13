@@ -37,7 +37,7 @@
 - Generated screenshot and PDF names no longer include URL credentials, query strings or fragments (#218)
 - A failed storage-state file replacement throws `RuntimeException` without an accompanying PHP warning
 - `Testing\Expect::toHaveText()` matches the whole text, as in Playwright, instead of a partial text; use `toContainText()` for a partial match (#235)
-- `toHaveText()` and `toContainText()` normalize whitespace on both sides, as in Playwright, for a single text and for a list (#236)
+- `toHaveText()` and `toContainText()` normalize whitespace on both sides. The list form of `LocatorAssertions::toHaveText()` normalizes each item (#236)
 
 ## [1.6.0] - 2026-11-07
 

@@ -82,6 +82,17 @@ These assertions are available when you pass a `Locator` to `expect()`.
 * **`toHaveCount(int $count)`**: Asserts the locator resolves to a specific number of elements.
 * **`toHaveScreenshot(string $name, ?ToHaveScreenshotOptions $options = null)`**: Compares a stable screenshot of the element with a baseline image. See [Visual Regression](visual-regression.md).
 
+Given `<h1>Order confirmed</h1>`, `expect($heading)->toHaveText('Order')`
+used to pass and now fails. Use `toContainText()` to match just part of the text.
+
+```php
+use function Playwright\Testing\expect;
+
+$heading = $this->page->locator('h1');
+expect($heading)->toHaveText('Order confirmed');
+expect($heading)->toContainText('Order');
+```
+
 -----
 
 ## Page Assertions
