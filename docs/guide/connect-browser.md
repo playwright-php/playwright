@@ -98,7 +98,7 @@ PW_WS_ENDPOINT='ws://playwright:3000/' php your-script.php
 
 The browser type must match the server. Set browser launch options such as `headless`, `channel`, `args` and `proxy` on the server. For a remote `launch()`, `timeoutMs` and `slowMoMs` apply to the connection, and context settings apply to the initial context.
 
-An explicit `connect($endpoint, $options)` call uses the supplied endpoint and options and creates its initial context with Playwright defaults. Use `newContext()` to create a context with your configured settings.
+An explicit `connect($endpoint, $options)` uses the supplied connection options and creates its initial context with the configured `contextOptions`. To record that context, set `recordVideo` in `contextOptions`. The legacy `videosDir` setting alone only applies to subsequent `newContext()` calls with this connection.
 
 ### Run the browser in a separate container
 

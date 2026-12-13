@@ -475,7 +475,7 @@ class PlaywrightServer extends BaseHandler {
       this.browsers.set(browserId, attached);
       // The browser's own context and pages survive a CDP disconnect.
       const existingContexts = attached.contexts();
-      const context = existingContexts.length > 0 ? existingContexts[0] : await attached.newContext();
+      const context = existingContexts.length > 0 ? existingContexts[0] : await attached.newContext(command.contextOptions || {});
       const contextId = this.generateId('context');
       this.contexts.set(contextId, { context, browserId, id: contextId });
       const pageIds = context.pages().map((page) => this.registerPage(page, contextId));

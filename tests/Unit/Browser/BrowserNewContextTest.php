@@ -23,6 +23,20 @@ use Playwright\Transport\TransportInterface;
 #[CoversClass(Browser::class)]
 final class BrowserNewContextTest extends TestCase
 {
+    public function testOverridesApplyOnlyToTheRequestedContext(): void
+    {
+        $sent = [];
+        $transport = $this->recordingTransport($sent);
+        $defaults = ['locale' => 'fr-FR', 'timezoneId' => 'Europe/Paris'];
+        $browser = new Browser($transport, 'b', 'ctx_default', '1.0', new PlaywrightConfig(contextOptions: $defaults));
+
+        $browser->newContext(['locale' => 'it-IT']);
+        $browser->newContext();
+
+        $this->assertSame(['locale' => 'it-IT', 'timezoneId' => 'Europe/Paris'], $sent[0]['options']);
+        $this->assertSame($defaults, $sent[1]['options']);
+    }
+
     public function testNewContextRecordsVideoWhenTheConfigSetsVideosDir(): void
     {
         $sent = [];
