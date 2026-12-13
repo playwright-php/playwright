@@ -42,9 +42,10 @@ final class PageErrorsTest extends TestCase
         $events = $this->page->events();
         $this->assertInstanceOf(PageEventHandler::class, $events);
         $received = [];
-        $events->on('pageerror', static function (PageErrorInterface $error) use (&$received): void {
+        $listener = static function (PageErrorInterface $error) use (&$received): void {
             $received[] = $error;
-        });
+        };
+        $events->on('pageerror', $listener);
 
         $this->context->newPage()->setContent('<script>throw new Error("other page");</script>');
         $this->page->setContent(<<<'HTML'
@@ -54,6 +55,14 @@ final class PageErrorsTest extends TestCase
 
         $this->assertSame(['first', 'second'], array_map(static fn (PageErrorInterface $error): string => $error->message(), $received));
         $this->assertEquals($this->page->pageErrors(), $received);
+
+        $events->removeListener('pageerror', $listener);
+        $this->page->setContent('<script>throw new Error("third");</script>');
+
+        $errors = $this->page->pageErrors(['filter' => 'all']);
+        $this->assertCount(3, $errors);
+        $this->assertSame('third', $errors[2]->message());
+        $this->assertCount(2, $received);
     }
 
     public function testItReadsRecordedErrorsWithoutConsumingThem(): void
