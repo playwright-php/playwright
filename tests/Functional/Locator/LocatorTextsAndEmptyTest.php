@@ -17,6 +17,7 @@ namespace Playwright\Tests\Functional\Locator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Playwright\Assertions\Expect;
+use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\LocatorAssertions;
 use Playwright\Locator\Locator;
 use Playwright\Tests\Functional\FunctionalTestCase;
@@ -56,6 +57,18 @@ final class LocatorTextsAndEmptyTest extends FunctionalTestCase
         Expect::locator($this->page->locator('li'))->withTimeout(1000)->toHaveText(['a', 'b']);
 
         $this->addToAssertionCount(1);
+    }
+
+    public function testMissingElementIsNotEmpty(): void
+    {
+        $this->page->setDefaultTimeout(500);
+        $missing = Expect::locator($this->page->locator('#missing'))->withTimeout(100);
+
+        $missing->not()->toBeEmpty();
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage('Expected locator to be empty.');
+        $missing->toBeEmpty();
     }
 
     /**
