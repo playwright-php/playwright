@@ -24,6 +24,7 @@ use Playwright\Assertions\LocatorAssertions;
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
 use Playwright\Exception\PlaywrightException;
 use Playwright\Locator\Locator;
+use Playwright\Locator\LocatorDecorator;
 use Playwright\Locator\LocatorInterface;
 use Playwright\Tracing\TracingInterface;
 use Playwright\Transport\TransportInterface;
@@ -626,6 +627,23 @@ final class LocatorAssertionsTest extends TestCase
         $assertions = new LocatorAssertions(new Locator($transport, 'page1', '#card'), $tracing);
 
         $this->assertSame($assertions, $assertions->withTimeout(1234)->toHaveScreenshot($path));
+    }
+
+    public function testToHaveScreenshotUsesTheDecoratedLocatorInItsFrame(): void
+    {
+        $path = $this->snapshotDir().'/card.png';
+        file_put_contents($path, 'baseline');
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->expects($this->once())->method('send')
+            ->with($this->callback(static fn (array $payload): bool => 'locator.expectScreenshot' === $payload['action']
+                && '#card' === $payload['selector']
+                && 'iframe#preview' === $payload['frameSelector']))
+            ->willReturn(['errorMessage' => null]);
+
+        $card = new Locator($transport, 'page1', '#card', 'iframe#preview');
+        $scope = new class($card) extends LocatorDecorator {};
+        $assertions = new LocatorAssertions(new class($scope) extends LocatorDecorator {});
+        $this->assertSame($assertions, $assertions->toHaveScreenshot($path));
     }
 
     public function testToHaveScreenshotWritesFailureImagesInTheGivenDirectory(): void

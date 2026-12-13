@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Screenshot;
 
 use Playwright\Locator\Locator;
+use Playwright\Locator\LocatorDecorator;
 use Playwright\Locator\LocatorInterface;
 
 /**
@@ -51,7 +52,8 @@ final class ScreenshotMask
         $targets = [];
         foreach ($mask as $locator) {
             $target = ['selector' => $locator->getSelector()];
-            $frameSelector = $locator instanceof Locator ? $locator->getFrameSelector() : null;
+            $native = LocatorDecorator::unwrap($locator);
+            $frameSelector = $native instanceof Locator ? $native->getFrameSelector() : null;
             if (null !== $frameSelector) {
                 $target['frameSelector'] = $frameSelector;
             }

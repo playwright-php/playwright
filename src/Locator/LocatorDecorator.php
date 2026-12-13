@@ -57,6 +57,18 @@ abstract class LocatorDecorator implements LocatorInterface
     }
 
     /**
+     * @internal for operations that need the underlying Playwright locator
+     */
+    public static function unwrap(LocatorInterface $locator): LocatorInterface
+    {
+        while ($locator instanceof self) {
+            $locator = $locator->element;
+        }
+
+        return $locator;
+    }
+
+    /**
      * @param array<string, mixed>|ClickOptions $options
      */
     public function click(array|ClickOptions $options = []): void
