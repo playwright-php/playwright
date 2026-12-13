@@ -896,6 +896,14 @@ class LocatorHandler extends BaseHandler {
       isVisible: () => PromiseUtils.wrapValue(locator.isVisible()),
       isEnabled: () => PromiseUtils.wrapValue(locator.isEnabled(command.options)),
       isChecked: () => PromiseUtils.wrapValue(locator.isChecked()),
+      // Playwright has no Locator.isEmpty(): this is the check behind expect(locator).toBeEmpty(),
+      // the "to.be.empty" branch of InjectedScript.expectSingleElement() in Playwright's
+      // packages/injected/src/injectedScript.ts.
+      isEmpty: () => PromiseUtils.wrapValue(locator.evaluate(element => element.nodeName === 'INPUT' || element.nodeName === 'TEXTAREA'
+        ? !element.value
+        : !element.textContent?.trim())),
+      allTextContents: () => PromiseUtils.wrapValue(locator.allTextContents()),
+      allInnerTexts: () => PromiseUtils.wrapValue(locator.allInnerTexts()),
       textContent: () => PromiseUtils.wrapValue(locator.textContent(command.options)),
       innerText: () => PromiseUtils.wrapValue(locator.innerText()),
       innerHTML: () => PromiseUtils.wrapValue(locator.innerHTML()),
