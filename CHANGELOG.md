@@ -17,6 +17,7 @@
 
 ### Fixed
 - `toBeEmpty()` checks the value of inputs and textareas and the trimmed text of other elements, including buttons. Both positive and negated assertions wait for a match. `isEmpty()` throws immediately when no element matches
+- `$page->events()->on('pageerror', $listener)` now receives a `PageErrorInterface` for each uncaught JavaScript error on that page (#232)
 - Screenshots taken without a path use the extension of their `type` instead of always `.png` (#207)
 - The `mask` option of `Page::screenshot()` and `Locator::screenshot()` covers the given locators instead of failing in the driver; other values throw `InvalidArgumentException` (#209)
 - A locator assertion on a locator that resolves to several elements fails at once with Playwright's strict mode message instead of waiting for its timeout (#226)

@@ -178,6 +178,9 @@ final class Page implements PageInterface, EventDispatcherInterface
                     $this->eventHandler->publicEmit('dialog', [$dialog]);
                 }
                 break;
+            case 'pageerror':
+                $this->eventHandler->publicEmit('pageerror', [$this->createPageError($params)]);
+                break;
             case 'console':
                 $this->eventHandler->publicEmit('console', [$this->createConsoleMessage($params)]);
                 break;
@@ -631,21 +634,7 @@ final class Page implements PageInterface, EventDispatcherInterface
             throw new ProtocolErrorException('Invalid pageErrors response from transport', 0);
         }
 
-        $result = [];
-        foreach ($errors as $error) {
-            if (!is_array($error)
-                || !is_string($error['name'] ?? null)
-                || !is_string($error['message'] ?? null)
-                || !array_key_exists('stack', $error)
-                || (null !== $error['stack'] && !is_string($error['stack']))
-            ) {
-                throw new ProtocolErrorException('Invalid pageErrors entry from transport', 0);
-            }
-
-            $result[] = new PageError($error['name'], $error['message'], $error['stack']);
-        }
-
-        return $result;
+        return array_map($this->createPageError(...), $errors);
     }
 
     public function clearPageErrors(): self
@@ -1484,6 +1473,20 @@ final class Page implements PageInterface, EventDispatcherInterface
     private function createDialog(string $dialogId, string $type, string $message, ?string $defaultValue): Dialog
     {
         return new Dialog($this, $dialogId, $type, $message, $defaultValue);
+    }
+
+    private function createPageError(mixed $error): PageError
+    {
+        if (!is_array($error)
+            || !is_string($error['name'] ?? null)
+            || !is_string($error['message'] ?? null)
+            || !array_key_exists('stack', $error)
+            || (null !== $error['stack'] && !is_string($error['stack']))
+        ) {
+            throw new ProtocolErrorException('Invalid pageErrors entry from transport', 0);
+        }
+
+        return new PageError($error['name'], $error['message'], $error['stack']);
     }
 
     /**
