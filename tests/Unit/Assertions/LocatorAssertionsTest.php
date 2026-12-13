@@ -207,6 +207,20 @@ final class LocatorAssertionsTest extends TestCase
         }
     }
 
+    public function testToHaveTextReportsTheTextFromTheLastAttempt(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn('Waiting', 'Done');
+
+        try {
+            (new LocatorAssertions($locator))->toHaveText('Done', new AssertionOptions(timeoutMs: 0));
+            $this->fail('The only attempt saw "Waiting".');
+        } catch (AssertionException $e) {
+            $this->assertSame('Waiting', $e->actual);
+            $this->assertStringNotContainsString('toContainText()', $e->getMessage());
+        }
+    }
+
     public function testToHaveTextFailureOnADifferentTextHasNoPartialMatchHint(): void
     {
         $locator = $this->createMock(LocatorInterface::class);
@@ -307,7 +321,7 @@ final class LocatorAssertionsTest extends TestCase
     public function testToHaveTextListFormMatchesEachTextWhole(): void
     {
         $locator = $this->createMock(LocatorInterface::class);
-        $locator->method('allTextContents')->willReturn(['First item', 'Second item']);
+        $locator->expects($this->once())->method('allTextContents')->willReturn(['First item', 'Second item']);
 
         $this->expectException(AssertionException::class);
 

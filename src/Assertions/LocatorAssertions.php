@@ -214,12 +214,11 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
             $useInner = false;
         }
 
-        $read = fn (): array|string => \is_array($expected)
-            ? ($useInner ? $this->locator->allInnerTexts() : $this->locator->allTextContents())
-            : (($useInner ? $this->locator->innerText() : $this->locator->textContent()) ?? '');
-
-        $predicate = function () use ($expected, $read): bool {
-            $actual = $read();
+        $actual = null;
+        $predicate = function () use ($expected, $useInner, &$actual): bool {
+            $actual = \is_array($expected)
+                ? ($useInner ? $this->locator->allInnerTexts() : $this->locator->allTextContents())
+                : (($useInner ? $this->locator->innerText() : $this->locator->textContent()) ?? '');
 
             if (\is_array($expected) && \is_array($actual)) {
                 return array_map(self::normalizeWhiteSpace(...), array_values($actual)) === array_map(self::normalizeWhiteSpace(...), array_values($expected));
@@ -238,7 +237,9 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
                 'Expected locator to have text.',
                 'Expected locator not to have text.',
                 $expected,
-                $read,
+                static function () use (&$actual): array|string|null {
+                    return $actual;
+                },
             );
         } catch (AssertionException $e) {
             if ($negated || !\is_string($expected) || !\is_string($e->actual)) {
