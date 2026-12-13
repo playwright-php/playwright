@@ -9,6 +9,7 @@ power of Playwright for PHP.
 * [Network Interception](#network-interception)
 * [Handling Dialogs](#handling-dialogs)
 * [Inspecting JavaScript Errors](#inspecting-javascript-errors)
+* [Observing DOM events](#observing-dom-events)
 * [Working with Frames](#working-with-frames)
 * [Connecting to External Browsers](#connecting-to-external-browsers)
 * [Browser Configuration with `PlaywrightConfigBuilder`](#browser-configuration-with-playwrightconfigbuilder)
@@ -130,6 +131,71 @@ $events->on('pageerror', static function (PageErrorInterface $error) use (&$mess
 $this->page->setContent('<script>throw new Error("Missing configuration")</script>');
 self::assertSame(['Missing configuration'], $messages);
 ```
+
+## Observing DOM events
+
+Use `DomEvents::during()` to observe a single event type on an exact target.
+The result describes the interval from listener installation until the callback
+returns. Playwright runs the callback once. Place the wait for an asynchronous
+result inside the callback.
+
+```php
+use Playwright\Testing\DomEvents;
+use Playwright\Testing\PlaywrightTestCase;
+
+final class CartTest extends PlaywrightTestCase
+{
+    public function testQuantityUpdates(): void
+    {
+        $this->page->setContent(<<<'HTML'
+            <main><div><button>Add one</button></div><output>0</output></main>
+            <script>
+                const quantity = document.querySelector('div');
+                let value = 0;
+                quantity.onclick = () => quantity.dispatchEvent(new CustomEvent('quantity:changed', {
+                    detail: {value: ++value}, bubbles: true
+                }));
+                document.querySelector('main').addEventListener('quantity:changed', event => {
+                    document.querySelector('output').value = event.detail.value;
+                });
+            </script>
+            HTML);
+        $quantity = $this->page->locator('div');
+        $events = DomEvents::during('quantity:changed', $quantity, function () use ($quantity): void {
+            $quantity->getByText('Add one')->click();
+            $quantity->getByText('Add one')->click();
+            $this->expect($this->page->locator('output'))->toHaveText('2');
+        }, at: ['cart' => $this->page->locator('main')], captureAt: ['outer' => 'window']);
+
+        self::assertSame([['value' => 1], ['value' => 2]], $events->details());
+        self::assertSame(2, $events->countAt('cart'));
+        self::assertSame(2, $events->countAt('outer'));
+    }
+}
+```
+
+The two events reached the cart. The visible total separately verifies the
+application's response. A zero count only covers the observed interval.
+A count at an unregistered point throws.
+
+* `details()` returns one snapshot per dispatch, in order. An ordinary event
+  contributes `null`. In `records()`, only a custom event has a `detail` key.
+* Each record contains a zero-based `index`, `type`, `bubbles`, `cancelable`,
+  `composed` and ordered `visits`. Each visit gives the point name, phase
+  (`capture`, `target` or `bubble`) and `defaultPrevented` **at that listener**.
+  Another listener can still cancel the event later.
+* Register a locator, `'document'` or `'window'` under a unique name in `at`
+  or `captureAt`. All locators must match one connected element in the main
+  document. Navigation or removing an observed element invalidates the run.
+* A passive window capture listener identifies dispatches by `event.target`.
+  Descendant events are ignored. Elements inside a shadow root are rejected
+  before the callback. Observe the host to see composed events retargeted to
+  it. Events hidden from this listener by an earlier `stopImmediatePropagation()` or a
+  shadow boundary cannot be observed. Listeners are removed after the action.
+* Use plain JSON detail. Cycles, getters, nonfinite numbers and DOM objects
+  fail the observation. Each run accepts at most 1,000 dispatches, 20 levels
+  of nested detail and a total budget of 100,000 values and UTF-16 code units
+  across keys and strings.
 
 ## Working with Frames
 
