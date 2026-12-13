@@ -130,7 +130,9 @@ final class EditorTest extends PlaywrightTestCase
 {
     public function testSave(): void
     {
-        $this->page->goto('https://example.test/edit');
+        $this->page->setContent(<<<'HTML'
+            <article><button onclick="this.textContent='Saved'">Save</button></article>
+            HTML);
         $editor = new Editor($this->page->locator('article'));
 
         $editor->save();
