@@ -99,6 +99,41 @@ final class StorageStateFileTest extends TestCase
         }
     }
 
+    public function testFailingToCreateTheParentDirectoryThrowsWithoutAWarning(): void
+    {
+        $directory = PrivateDirectory::create(sys_get_temp_dir());
+        $file = $directory.'/file';
+        file_put_contents($file, '');
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('Failed to create directory: '.$file.'/new');
+
+            StorageStateFile::save($file.'/new/state.json', []);
+        } finally {
+            unlink($file);
+            rmdir($directory);
+        }
+    }
+
+    public function testFailedRenameThrowsWithoutAWarningAndRemovesTheTemporaryFile(): void
+    {
+        $directory = PrivateDirectory::create(sys_get_temp_dir());
+        $path = $directory.'/state.json';
+        mkdir($path);
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('Failed to save storage state file: '.$path);
+
+            StorageStateFile::save($path, []);
+        } finally {
+            $this->assertSame(['.', '..', 'state.json'], scandir($directory));
+            rmdir($path);
+            rmdir($directory);
+        }
+    }
+
     public function testFailingToCreateTheTemporaryDirectoryThrowsWithoutAWarning(): void
     {
         if (DIRECTORY_SEPARATOR === '\\' || !function_exists('posix_geteuid') || 0 === posix_geteuid()) {

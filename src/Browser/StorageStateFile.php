@@ -36,7 +36,7 @@ final class StorageStateFile
         try {
             self::write($temporary, $json);
 
-            if (!rename($temporary, $path)) {
+            if (!@rename($temporary, $path)) {
                 throw new RuntimeException(sprintf('Failed to save storage state file: %s', $path));
             }
         } finally {
