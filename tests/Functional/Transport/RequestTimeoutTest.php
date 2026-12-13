@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Tests\Functional\Transport;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use Playwright\Configuration\PlaywrightConfig;
 use Playwright\Exception\PlaywrightException;
 use Playwright\Exception\TimeoutException;
@@ -53,14 +54,16 @@ final class RequestTimeoutTest extends FunctionalTestCase
         }
     }
 
-    public function testDefaultOperationTimeoutIsNotCutByTheTransportDeadline(): void
+    #[TestWith(['click'])]
+    #[TestWith(['innerText'])]
+    public function testDefaultOperationTimeoutIsNotCutByTheTransportDeadline(string $method): void
     {
         $node = (new ExecutableFinder())->find('node');
         if (null === $node) {
             $this->markTestSkipped('Node.js executable not found.');
         }
 
-        $config = new PlaywrightConfig(nodePath: $node, timeoutMs: 5000);
+        $config = new PlaywrightConfig(nodePath: $node, timeoutMs: 2000);
         $playwright = PlaywrightFactory::create($config);
         $browser = $playwright->chromium()->launch();
 
@@ -68,17 +71,18 @@ final class RequestTimeoutTest extends FunctionalTestCase
             $context = $browser->newContext();
             $page = $context->newPage();
             $page->setContent('<html><body><p>empty</p></body></html>');
-            $page->setDefaultTimeout(7000);
+            $page->setDefaultTimeout(2500);
 
             try {
-                $page->locator('#does-not-exist')->click();
-                $this->fail('Expected a TimeoutException');
+                $page->locator('#does-not-exist')->{$method}();
+                $this->fail('Expected a native locator timeout.');
             } catch (PlaywrightException $e) {
-                $this->assertStringContainsString('Timeout 7000ms exceeded', $e->getMessage());
-                $this->assertStringContainsString('waiting for locator', $e->getMessage());
+                $this->assertStringContainsString('Timeout 2500ms exceeded', $e->getMessage());
+                $this->assertStringContainsString("waiting for locator('#does-not-exist')", $e->getMessage());
             }
         } finally {
             $browser->close();
+            $playwright->close();
         }
     }
 

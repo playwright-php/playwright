@@ -286,7 +286,9 @@ final class JsonRpcTransport implements TransportInterface
         if (\is_array($options)) {
             $timeout = $options['timeout'] ?? 0;
         } else {
-            $timeout = $message['timeout'] ?? null;
+            // Waiting locators such as innerText() omit options entirely.
+            // Give them the same native deadline as click() with empty options.
+            $timeout = $message['timeout'] ?? (str_starts_with($action, 'locator.') ? 0 : null);
         }
 
         return is_numeric($timeout) && $timeout >= 0 ? (int) $timeout : null;
