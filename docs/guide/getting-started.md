@@ -54,6 +54,11 @@ If Node resolves a different version, the installer prints both versions and
 continues. If you did not override the version intentionally, restore a clean
 Composer installation without the cached Node dependencies and run the installer again.
 
+A Composer source checkout can retain a previous `bin/package-lock.json` across
+upgrades. If `npm ci` reports a version mismatch, run `npm install --package-lock-only`
+in the bridge directory shown by the installer, then retry. The installer leaves
+the existing lockfile intact.
+
 If you need a custom browsers cache location (for example in CI), set `PLAYWRIGHT_BROWSERS_PATH`:
 
 ```bash

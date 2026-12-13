@@ -81,6 +81,30 @@ final class PlaywrightInstallDependenciesTest extends TestCase
     }
 
     #[Test]
+    public function itExplainsAnOutdatedNpmLockWithoutChangingIt(): void
+    {
+        $lock = '{"lockfileVersion":3,"packages":{"node_modules/playwright":{"version":"1.0.0"}}}';
+        file_put_contents($this->serverDir.'/package-lock.json', $lock);
+        file_put_contents($this->stubBinDir.'/npm', <<<'SH'
+            #!/bin/sh
+            if [ "$1" = "--version" ]; then echo 10.0.0; exit 0; fi
+            if [ "$1" = "ci" ]; then exit 1; fi
+            exit 2
+            SH);
+
+        $process = new Process(
+            [\PHP_BINARY, $this->serverDir.'/playwright-install', '--package-manager-bin='.$this->stubBinDir.'/npm'],
+            env: ['PATH' => $this->stubBinDir.\PATH_SEPARATOR.getenv('PATH')],
+        );
+        $process->run();
+
+        $this->assertSame(1, $process->getExitCode());
+        $this->assertStringContainsString('package-lock.json pins Playwright 1.0.0', $process->getOutput());
+        $this->assertStringContainsString('npm install --package-lock-only', $process->getOutput());
+        $this->assertStringEqualsFile($this->serverDir.'/package-lock.json', $lock);
+    }
+
+    #[Test]
     public function itWarnsWhenTheCachedPlaywrightVersionDiffersFromThePin(): void
     {
         if (null === (new ExecutableFinder())->find('node')) {
