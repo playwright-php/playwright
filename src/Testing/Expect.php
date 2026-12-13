@@ -95,7 +95,7 @@ final class Expect implements ExpectInterface
 
     public function toHaveText(string $text): void
     {
-        $this->locator(__FUNCTION__)->toContainText($text);
+        $this->locator(__FUNCTION__)->toHaveText($text);
     }
 
     public function toContainText(string $text): void

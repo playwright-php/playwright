@@ -24,10 +24,20 @@ interface ExpectInterface
 
     public function toBeHidden(): void;
 
+    /**
+     * The element's whole text matches, whitespace normalized: use
+     * toContainText() for a partial match.
+     */
     public function toHaveText(string $text): void;
 
+    /**
+     * The element's text contains the given text, whitespace normalized.
+     */
     public function toContainText(string $text): void;
 
+    /**
+     * The element's text is exactly the given string, whitespace included.
+     */
     public function toHaveExactText(string $text): void;
 
     public function toHaveValue(string $value): void;

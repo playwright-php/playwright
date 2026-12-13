@@ -33,6 +33,11 @@ abstract class AbstractAssertions
         $this->negated = !$this->negated;
     }
 
+    protected function isNegated(): bool
+    {
+        return $this->negated;
+    }
+
     protected function setTimeout(int $timeoutMs): void
     {
         $this->timeoutMs = $timeoutMs;

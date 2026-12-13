@@ -193,6 +193,162 @@ final class LocatorAssertionsTest extends TestCase
         );
     }
 
+    public function testToHaveTextFailsOnAPartialTextAndPointsToToContainText(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn('Hello world');
+
+        try {
+            (new LocatorAssertions($locator))->toHaveText('Hello', new AssertionOptions(timeoutMs: 0));
+            $this->fail('A partial text must not satisfy toHaveText().');
+        } catch (AssertionException $e) {
+            $this->assertStringContainsString('use toContainText() for a partial match', $e->getMessage());
+            $this->assertSame('Hello world', $e->actual);
+        }
+    }
+
+    public function testToHaveTextReportsTheTextFromTheLastAttempt(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn('Waiting', 'Done');
+
+        try {
+            (new LocatorAssertions($locator))->toHaveText('Done', new AssertionOptions(timeoutMs: 0));
+            $this->fail('The only attempt saw "Waiting".');
+        } catch (AssertionException $e) {
+            $this->assertSame('Waiting', $e->actual);
+            $this->assertStringNotContainsString('toContainText()', $e->getMessage());
+        }
+    }
+
+    public function testToHaveTextFailureOnADifferentTextHasNoPartialMatchHint(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn('Hello world');
+
+        try {
+            (new LocatorAssertions($locator))->toHaveText('Goodbye', new AssertionOptions(timeoutMs: 0));
+            $this->fail('A different text must not satisfy toHaveText().');
+        } catch (AssertionException $e) {
+            $this->assertStringNotContainsString('toContainText()', $e->getMessage());
+        }
+    }
+
+    public function testToHaveTextFailureOnAnEmptyExpectedTextHasNoPartialMatchHint(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn('Hello world');
+
+        try {
+            (new LocatorAssertions($locator))->toHaveText('', new AssertionOptions(timeoutMs: 0));
+            $this->fail('A non-empty text must not satisfy toHaveText(\'\').');
+        } catch (AssertionException $e) {
+            $this->assertStringNotContainsString('toContainText()', $e->getMessage());
+        }
+    }
+
+    public function testNegatedToHaveTextPassesOnAPartialText(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn('Hello world');
+
+        $this->assertInstanceOf(
+            LocatorAssertions::class,
+            (new LocatorAssertions($locator))->not()->toHaveText('Hello', new AssertionOptions(timeoutMs: 0)),
+        );
+    }
+
+    public function testNegatedToHaveTextFailsOnTheSameTextWithOtherWhitespace(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn("  Hello\n   world ");
+
+        try {
+            (new LocatorAssertions($locator))->not()->toHaveText('Hello world', new AssertionOptions(timeoutMs: 0));
+            $this->fail('The same text with other whitespace must fail a negated toHaveText().');
+        } catch (AssertionException $e) {
+            $this->assertSame('Expected locator not to have text.', $e->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideTextsEqualAfterWhitespaceNormalization(): iterable
+    {
+        yield 'line breaks and indentation' => ["  Hello\n   world ", 'Hello world'];
+        yield 'tabs' => ["Hello\t\tworld", 'Hello world'];
+        yield 'whitespace in the expected text' => ['Hello world', "  Hello \n world  "];
+        yield 'non-breaking space' => ["Hello\u{a0}world", 'Hello world'];
+        yield 'zero-width space and soft hyphen' => ["Hel\u{200b}lo wo\u{ad}rld", 'Hello world'];
+        yield 'only whitespace' => [" \n\t ", ''];
+    }
+
+    #[DataProvider('provideTextsEqualAfterWhitespaceNormalization')]
+    public function testToHaveTextNormalizesWhitespace(string $actual, string $expected): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn($actual);
+
+        $this->assertInstanceOf(
+            LocatorAssertions::class,
+            (new LocatorAssertions($locator))->toHaveText($expected, new AssertionOptions(timeoutMs: 0)),
+        );
+    }
+
+    public function testToHaveTextNormalizesWhitespaceOfTheInnerText(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('innerText')->willReturn("Hello\n\nworld");
+
+        $this->assertInstanceOf(
+            LocatorAssertions::class,
+            (new LocatorAssertions($locator))->toHaveText('Hello world', new AssertionOptions(timeoutMs: 0, useInnerText: true)),
+        );
+    }
+
+    public function testToHaveTextNormalizesWhitespaceInTheListForm(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('allTextContents')->willReturn(["  First\n item ", "Second\titem"]);
+
+        $this->assertInstanceOf(
+            LocatorAssertions::class,
+            (new LocatorAssertions($locator))->toHaveText(['First item', ' Second  item '], new AssertionOptions(timeoutMs: 0)),
+        );
+    }
+
+    public function testToHaveTextListFormMatchesEachTextWhole(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->expects($this->once())->method('allTextContents')->willReturn(['First item', 'Second item']);
+
+        $this->expectException(AssertionException::class);
+
+        (new LocatorAssertions($locator))->toHaveText(['First', 'Second'], new AssertionOptions(timeoutMs: 0));
+    }
+
+    public function testToHaveTextListFormRequiresTheSameCount(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('allTextContents')->willReturn(['First', 'Second', 'Third']);
+
+        $this->expectException(AssertionException::class);
+
+        (new LocatorAssertions($locator))->toHaveText(['First', 'Second'], new AssertionOptions(timeoutMs: 0));
+    }
+
+    public function testToContainTextNormalizesWhitespace(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn("  Hello\n   world, again ");
+
+        $assertions = new LocatorAssertions($locator);
+
+        $this->assertSame($assertions, $assertions->toContainText('Hello world', new AssertionOptions(timeoutMs: 0)));
+        $this->assertSame($assertions, $assertions->toContainText(" world,\n again", new AssertionOptions(timeoutMs: 0)));
+    }
+
     public function testFailureStillThrowsWhenReadingTheActualValueFails(): void
     {
         $locator = $this->createMock(LocatorInterface::class);

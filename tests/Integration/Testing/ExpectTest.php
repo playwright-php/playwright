@@ -17,6 +17,9 @@ namespace Playwright\Tests\Integration\Testing;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Playwright\Assertions\AssertionOptions;
+use Playwright\Assertions\Expect as AssertionsExpect;
+use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\LocatorAssertions;
 use Playwright\Assertions\PageAssertions;
 use Playwright\Testing\Expect;
@@ -55,6 +58,8 @@ class ExpectTest extends TestCase
                 <button id="button-2" disabled>Button 2</button>
                 <div id="div-1" style="width: 50px; height: 50px; background-color: blue; color: red;">Visible Div</div>
                 <div id="div-2" style="display: none;">Hidden Div</div>
+                <p id="spaced">  Hello
+                   world </p>
             HTML,
         ]);
         $this->page->goto($this->routeUrl('/index.html'));
@@ -87,6 +92,34 @@ class ExpectTest extends TestCase
 
         $expect = $this->expect($this->page->locator('h1'));
         $expect->not()->toHaveText('Wrong Text');
+    }
+
+    #[Test]
+    public function itFailsToHaveTextOnAPartialText(): void
+    {
+        $h1 = $this->page->locator('h1');
+
+        $this->expect($h1)->not()->toHaveText('Expect');
+
+        try {
+            $this->expect($h1)->withTimeout(200)->toHaveText('Expect');
+            $this->fail('A partial text must not satisfy toHaveText().');
+        } catch (AssertionException $e) {
+            $this->assertStringContainsString('use toContainText() for a partial match', $e->getMessage());
+        }
+    }
+
+    #[Test]
+    public function itNormalizesWhitespaceInTextAssertions(): void
+    {
+        $spaced = $this->page->locator('#spaced');
+
+        $this->expect($spaced)->toHaveText('Hello world');
+        $this->expect($spaced)->toContainText('Hello world');
+        $this->expect($spaced)->not()->toHaveText('Hello');
+
+        AssertionsExpect::locator($spaced)->toHaveText('Hello world', new AssertionOptions(timeoutMs: 1000));
+        AssertionsExpect::locator($spaced)->toHaveText('Hello world', new AssertionOptions(timeoutMs: 1000, useInnerText: true));
     }
 
     #[Test]
