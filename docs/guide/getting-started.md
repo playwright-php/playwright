@@ -46,8 +46,13 @@ Need Playwright to pull in recommended system dependencies as well (handy on fre
 vendor/bin/playwright-install --with-deps
 ```
 
-Both commands ensure the bundled Playwright server is up to date and then download the latest browser versions into the
-local Playwright cache.
+Each Playwright PHP release pins an exact Playwright JS version in
+`vendor/playwright-php/playwright/bin/package.json`. The installer downloads
+the browser builds for that version. Key your CI cache by `composer.lock`.
+
+If Node resolves a different version, the installer prints both versions and
+continues. If you did not override the version intentionally, restore a clean
+Composer installation without the cached Node dependencies and run the installer again.
 
 If you need a custom browsers cache location (for example in CI), set `PLAYWRIGHT_BROWSERS_PATH`:
 

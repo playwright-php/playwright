@@ -1,0 +1,7 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /bin
+    schedule:
+      interval: weekly
+    versioning-strategy: increase

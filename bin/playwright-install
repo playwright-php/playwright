@@ -173,7 +173,7 @@ final class PlaywrightServerInstaller
         $this->output->writeln('Installing Node.js dependencies...');
 
         if ($this->isDependenciesUpToDate()) {
-            $this->output->writeln('✓ Dependencies already up to date');
+            $this->output->writeln('✓ Using cached dependencies');
 
             return;
         }
@@ -312,7 +312,12 @@ final class PlaywrightServerInstaller
     {
         $this->output->writeln('Verifying installation...', OutputInterface::VERBOSITY_VERBOSE);
 
-        $this->runCommand(['node', '-p', "require.resolve('playwright')"], $this->serverDir, 30);
+        $check = "require.resolve('playwright'); require('playwright/package.json').version";
+        $installed = trim($this->runCommand(['node', '-p', $check], $this->serverDir, 30)->getOutput());
+        $expected = json_decode(file_get_contents($this->serverDir.'/package.json'), true, flags: JSON_THROW_ON_ERROR)['dependencies']['playwright'];
+        if ($installed !== $expected) {
+            $this->output->writeln("<comment>Warning: expected Playwright $expected, found $installed. Check your dependency cache or version override.</comment>");
+        }
 
         if (!is_file($this->serverDir.'/playwright-server.js')) {
             throw new \RuntimeException('Server entry script not found: playwright-server.js');

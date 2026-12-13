@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The bridge pins Playwright JS to 1.66.0. `playwright-install` warns when Node resolves a different version (#237, #244).
+
 ## [1.7.0] - 2026-12-18
 
 ### Added
