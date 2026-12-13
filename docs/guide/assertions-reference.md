@@ -68,7 +68,7 @@ These assertions are available when you pass a `Locator` to `expect()`.
 * **`toBeEnabled()`**: Asserts the element is enabled.
 * **`toBeDisabled()`**: Asserts the element is disabled.
 * **`toBeChecked()`**: Asserts a checkbox or radio button is checked.
-* **`toBeEmpty()`**: Asserts the element has no value or text content.
+* **`toBeEmpty()`**: Checks that an input or textarea has an empty value. For other elements, checks that the text content is empty after trimming whitespace.
 * **`toBeFocused()`**: Asserts the element is focused.
 * **`toHaveFocus()`**: Alias for `toBeFocused()`.
 * **`toHaveText(string $text)`**: Asserts the element contains the given text.

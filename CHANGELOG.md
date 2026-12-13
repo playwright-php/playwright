@@ -16,6 +16,7 @@
 - Storage-state files written by `storageState($path)` and `StorageState::saveToFile()` are created with owner-only permissions (0600) and replaced atomically (#218)
 
 ### Fixed
+- `toBeEmpty()` checks the value of inputs and textareas and the trimmed text of other elements, including buttons
 - Screenshots taken without a path use the extension of their `type` instead of always `.png` (#207)
 - The `mask` option of `Page::screenshot()` and `Locator::screenshot()` covers the given locators instead of failing in the driver; other values throw `InvalidArgumentException` (#209)
 - A locator assertion on a locator that resolves to several elements fails at once with Playwright's strict mode message instead of waiting for its timeout (#226)

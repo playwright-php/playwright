@@ -376,11 +376,7 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     public function toBeEmpty(?AssertionOptions $options = null): self
     {
         return $this->assertState(
-            fn (): bool => true === $this->locator->evaluate(<<<'JS'
-                (element) => 'value' in element
-                    ? element.value === ''
-                    : (element.textContent ?? '') === ''
-                JS),
+            fn (): bool => $this->locator->isEmpty(),
             'toBeEmpty',
             $options,
             'Expected locator to be empty.',

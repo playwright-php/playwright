@@ -72,6 +72,7 @@ final class LocatorTextsAndEmptyTest extends FunctionalTestCase
         yield 'element with text' => ['<div id="target">x</div>', false];
         yield 'element with whitespace only' => ["<div id=\"target\"> \n\t </div>", true];
         yield 'element with an empty child' => ['<div id="target"><span></span></div>', true];
+        yield 'button with text and no value' => ['<button id="target">Save</button>', false];
     }
 
     /**
@@ -82,6 +83,10 @@ final class LocatorTextsAndEmptyTest extends FunctionalTestCase
     {
         $this->page->setContent($html);
 
-        $this->assertSame($expected, $this->page->locator('#target')->isEmpty());
+        $target = $this->page->locator('#target');
+        $this->assertSame($expected, $target->isEmpty());
+
+        $assertion = Expect::locator($target)->withTimeout(500);
+        ($expected ? $assertion : $assertion->not())->toBeEmpty();
     }
 }
