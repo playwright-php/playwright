@@ -166,6 +166,27 @@ $browser = $playwright->chromium()->launch([
 ]);
 ```
 
+### Keep Chromium's origin checks
+
+The PHP bridge adds `--disable-web-security` to local Chromium launches.
+This can let a test read a frame that would be isolated in a regular browser.
+To keep Chromium's origin checks, omit that argument when launching the browser.
+
+```php
+use Playwright\PlaywrightFactory;
+
+$playwright = PlaywrightFactory::create();
+$browser = $playwright->chromium()->launch([
+    'ignoreDefaultArgs' => ['--disable-web-security'],
+]);
+```
+
+The bridge also adds `--disable-dev-shm-usage`, `--disable-background-timer-throttling`,
+`--disable-backgrounding-occluded-windows`, `--disable-renderer-backgrounding`,
+`--disable-field-trial-config`, `--disable-ipc-flooding-protection` and
+`--disable-popup-blocking`. For a remote browser, configure launch arguments
+on the server.
+
 ## Keep the browser cache consistent
 
 Set `PLAYWRIGHT_BROWSERS_PATH` during installation and at runtime when managed
