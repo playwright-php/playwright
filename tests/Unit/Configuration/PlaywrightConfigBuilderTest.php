@@ -89,8 +89,23 @@ class PlaywrightConfigBuilderTest extends TestCase
         $this->assertNull($config->channel);
         $this->assertNull($config->downloadsDir);
         $this->assertNull($config->videosDir);
+        $this->assertSame([], $config->contextOptions);
         $this->assertFalse($config->tracingEnabled);
         $this->assertNull($config->wsEndpoint);
+    }
+
+    #[Test]
+    public function itCombinesContextOptionsWithEnvironmentSettings(): void
+    {
+        putenv('PW_VIDEOS_DIR=/tmp/videos');
+        $builder = PlaywrightConfigBuilder::fromEnv()->withContextOptions(['locale' => 'fr-FR']);
+        $config = $builder->build();
+
+        $this->assertSame(['locale' => 'fr-FR'], $config->contextOptions);
+        $this->assertSame(['locale' => 'fr-FR', 'recordVideo' => ['dir' => '/tmp/videos']], $config->toContextOptions());
+
+        $options = ['recordVideo' => ['dir' => '/tmp/other']];
+        $this->assertSame($options, $builder->withContextOptions($options)->build()->toContextOptions());
     }
 
     #[Test]

@@ -121,6 +121,16 @@ try {
 }
 ```
 
+To keep your environment settings, call `withContextOptions()` before `build()`.
+
+```php
+use Playwright\Configuration\PlaywrightConfigBuilder;
+
+$config = PlaywrightConfigBuilder::fromEnv()
+    ->withContextOptions(['locale' => 'fr-FR'])
+    ->build();
+```
+
 Options replace the entire value for that key. For example, an explicit
 `recordVideo` replaces the recording settings derived from `videosDir`.
 Connecting to an existing CDP context leaves that context unchanged.
