@@ -64,7 +64,7 @@ final class LocatorDecoratorTest extends TestCase
                 'string', '?string' => 'result',
                 'array', '?array' => ['result'],
                 'mixed' => new \stdClass(),
-                LocatorInterface::class => $this->createStub(LocatorInterface::class),
+                'self', LocatorInterface::class => $this->createStub(LocatorInterface::class),
                 PageInterface::class => $this->createStub(PageInterface::class),
                 JSHandleInterface::class => $this->createStub(JSHandleInterface::class),
                 FrameLocatorInterface::class => $this->createStub(FrameLocatorInterface::class),
