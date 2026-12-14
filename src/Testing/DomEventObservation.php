@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace Playwright\Testing;
 
+use Playwright\Exception\InvalidArgumentException;
+
 /**
  * An immutable sequence of dispatches seen by the browser's capture listener.
  *
@@ -32,7 +34,11 @@ final readonly class DomEventObservation
     {
     }
 
-    /** @return list<DomEventRecord> */
+    /**
+     * Return dispatches in capture order, with the visits recorded for each one.
+     *
+     * @return list<DomEventRecord>
+     */
     public function records(): array
     {
         return $this->events;
@@ -44,10 +50,15 @@ final readonly class DomEventObservation
         return array_map(static fn (array $event) => $event['detail'] ?? null, $this->events);
     }
 
+    /**
+     * Count dispatches that reached the named observation point.
+     *
+     * @throws InvalidArgumentException if the point was not registered
+     */
     public function countAt(string $point): int
     {
         if (!in_array($point, $this->points, true)) {
-            throw new \InvalidArgumentException('Unknown DOM observation point: '.$point);
+            throw new InvalidArgumentException('Unknown DOM observation point: '.$point);
         }
 
         $count = 0;

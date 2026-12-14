@@ -16,6 +16,9 @@ namespace Playwright\Tests\Integration\Testing;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Playwright\Exception\InvalidArgumentException;
+use Playwright\Exception\PlaywrightExceptionInterface;
+use Playwright\Exception\RuntimeException;
 use Playwright\Testing\DomEventObservation;
 use Playwright\Testing\DomEvents;
 use Playwright\Testing\PlaywrightTestCase;
@@ -90,7 +93,7 @@ final class DomEventsTest extends PlaywrightTestCase
         $this->assertArrayHasKey('detail', $events->records()[2]);
         $this->assertSame(3, $events->countAt('before'));
         $this->assertSame(0, $events->countAt('parent'));
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $events->countAt('unknown');
     }
 
@@ -130,7 +133,7 @@ final class DomEventsTest extends PlaywrightTestCase
             try {
                 DomEvents::during($name, $origin, static function () use (&$called): void { $called = true; }, $at, $capture);
                 $this->fail('Expected setup to fail.');
-            } catch (\Exception $error) {
+            } catch (PlaywrightExceptionInterface $error) {
                 $this->assertStringContainsStringIgnoringCase('DOM', $error->getMessage());
             }
             $this->assertFalse($called);
@@ -148,7 +151,7 @@ final class DomEventsTest extends PlaywrightTestCase
             try {
                 DomEvents::during('save', $origin, fn () => $this->fail('Unexpected action.'), $points);
                 $this->fail('Expected setup to fail.');
-            } catch (\Exception $error) {
+            } catch (PlaywrightExceptionInterface $error) {
                 $this->assertStringContainsString('shadow root', $error->getMessage());
             }
             $this->assertNoRecorder();
@@ -172,12 +175,16 @@ final class DomEventsTest extends PlaywrightTestCase
 
     public function testOriginalFailureSurvivesNavigation(): void
     {
-        $failure = new \LogicException('Action failed.');
-        $this->expectExceptionObject($failure);
-        DomEvents::during('change', $this->page->locator('body'), function () use ($failure): void {
-            $this->page->goto('data:text/html,elsewhere');
-            throw $failure;
-        });
+        $failure = new \RuntimeException('Action failed.');
+        try {
+            DomEvents::during('change', $this->page->locator('body'), function () use ($failure): void {
+                $this->page->goto('data:text/html,elsewhere');
+                throw $failure;
+            });
+            $this->fail('The action failure must reach the caller.');
+        } catch (\RuntimeException $error) {
+            $this->assertSame($failure, $error);
+        }
     }
 
     public static function invalidRecordings(): iterable
@@ -195,7 +202,7 @@ final class DomEventsTest extends PlaywrightTestCase
     public function testIncompleteObservationCannotProveAbsence(?string $script, string $reason): void
     {
         $this->page->setContent('<main></main><aside></aside>');
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage($reason);
         try {
             DomEvents::during('change', $this->page->locator('main'), function () use ($script): void {

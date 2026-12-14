@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace Playwright\Testing;
 
+use Playwright\Exception\InvalidArgumentException;
+use Playwright\Exception\RuntimeException;
 use Playwright\Locator\LocatorInterface;
 
 /**
@@ -35,7 +37,7 @@ final class DomEvents
     public static function during(string $name, LocatorInterface $origin, callable $action, array $at = [], array $captureAt = []): DomEventObservation
     {
         if ('' === $name || array_intersect_key($at, $captureAt)) {
-            throw new \InvalidArgumentException('Use a nonempty DOM event type and unique observation point names.');
+            throw new InvalidArgumentException('Use a nonempty DOM event type and unique observation point names.');
         }
 
         $page = $origin->page();
@@ -43,14 +45,14 @@ final class DomEvents
         foreach ($points as $point => $target) {
             $valid = $target instanceof LocatorInterface ? $target->page() === $page : in_array($target, ['document', 'window'], true);
             if (!is_string($point) || '' === $point || !$valid) {
-                throw new \InvalidArgumentException('Use named DOM observation points on the same page, document or window.');
+                throw new InvalidArgumentException('Use named DOM observation points on the same page, document or window.');
             }
         }
 
         $id = '__pw_dom_'.bin2hex(random_bytes(16));
         $script = file_get_contents(__DIR__.'/dom-events.js');
         if (false === $script) {
-            throw new \RuntimeException('Cannot load the DOM event recorder.');
+            throw new RuntimeException('Cannot load the DOM event recorder.');
         }
         try {
             $origin->evaluateAll($script, [$id, $name]);
@@ -80,10 +82,10 @@ final class DomEvents
         }
 
         if (is_string($events)) {
-            throw new \RuntimeException($events);
+            throw new RuntimeException($events);
         }
         if (!is_array($events) || !array_is_list($events)) {
-            throw new \RuntimeException('DOM event observation lost its document. Keep the same page open during the action.');
+            throw new RuntimeException('DOM event observation lost its document. Keep the same page open during the action.');
         }
 
         return new DomEventObservation($events, array_keys($points));
