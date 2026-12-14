@@ -16,6 +16,8 @@ namespace Playwright\Tests\Unit\Locator;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Playwright\Frame\FrameLocatorInterface;
+use Playwright\JSHandle\JSHandleInterface;
 use Playwright\Locator\LocatorDecorator;
 use Playwright\Locator\LocatorInterface;
 use Playwright\Page\PageInterface;
@@ -30,6 +32,48 @@ final class LocatorDecoratorTest extends TestCase
             $this->assertSame(array_map(strval(...), $contract->getParameters()), array_map(strval(...), $delegate->getParameters()), $contract->name);
             $type = (string) $contract->getReturnType();
             $this->assertSame('self' === $type ? LocatorInterface::class : $type, (string) $delegate->getReturnType(), $contract->name);
+        }
+    }
+
+    public function testEachMethodForwardsItsArgumentsAndReturnsTheOriginalResult(): void
+    {
+        $target = $this->createStub(LocatorInterface::class);
+        $other = new class($target) extends LocatorDecorator {};
+        $this->assertSame($target, LocatorDecorator::unwrap(new class($other) extends LocatorDecorator {}));
+
+        foreach ((new \ReflectionClass(LocatorInterface::class))->getMethods() as $method) {
+            $arguments = [];
+            foreach ($method->getParameters() as $parameter) {
+                $arguments[] = match ($parameter->name) {
+                    'locator', 'target' => $other,
+                    'options' => ['timeout' => 80],
+                    'payload', 'arg', 'eventInit' => ['value' => $parameter->name],
+                    'index' => 2,
+                    'checked' => true,
+                    default => $parameter->name,
+                };
+            }
+
+            $root = $this->createMock(LocatorInterface::class);
+            $scope = new class($root) extends LocatorDecorator {};
+            $call = $root->expects($this->once())->method($method->name)->with(...array_map(self::identicalTo(...), $arguments));
+            $result = match ((string) $method->getReturnType()) {
+                'void' => null,
+                'int' => 3,
+                'bool' => true,
+                'string', '?string' => 'result',
+                'array', '?array' => ['result'],
+                'mixed' => new \stdClass(),
+                LocatorInterface::class => $this->createStub(LocatorInterface::class),
+                PageInterface::class => $this->createStub(PageInterface::class),
+                JSHandleInterface::class => $this->createStub(JSHandleInterface::class),
+                FrameLocatorInterface::class => $this->createStub(FrameLocatorInterface::class),
+                default => $this->fail('Missing sample result for '.$method->name),
+            };
+            if (null !== $result) {
+                $call->willReturn($result);
+            }
+            $this->assertSame($result, $scope->{$method->name}(...$arguments), $method->name);
         }
     }
 
