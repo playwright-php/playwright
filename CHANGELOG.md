@@ -10,6 +10,7 @@
 - `Page::screenshotAuto()` accepts `ScreenshotOptions`, like `Page::screenshot()` (#210)
 - `PageEventHandlerInterface::onDownload()` receives each `Download` a page starts (#211)
 - `PageInterface::waitForDownload()` runs an action and returns the `Download` it starts, with `path()`, `saveAs()`, `failure()`, `cancel()`, `delete()` and `createReadStream()` working end to end (#211)
+- `DomEvents::during()` records DOM event details and propagation during an action (#251)
 - `--no-shell` and `--only-shell` installer options choose between full Chromium and Chromium headless shell (#203)
 - `BrowserBuilder::launch()` accepts `LaunchOptions` or an array of Playwright launch options (#204)
 
