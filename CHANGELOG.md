@@ -13,6 +13,7 @@
 - `DomEvents::during()` records DOM event details and propagation during an action (#251)
 - `--no-shell` and `--only-shell` installer options choose between full Chromium and Chromium headless shell (#203)
 - `BrowserBuilder::launch()` accepts `LaunchOptions` or an array of Playwright launch options (#204)
+- `PlaywrightConfig::$contextOptions` and `PlaywrightConfigBuilder::withContextOptions()` set defaults for the initial context and each `newContext()` call (#252)
 
 ### Changed
 - `ScreenshotHelper::cleanupOldScreenshots()` and `getDirectoryInfo()` include `.jpeg`, `.jpg` and `.webp` files along with `.png`; cleanup now deletes old files of these formats (#208)

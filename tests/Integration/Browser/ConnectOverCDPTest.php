@@ -20,6 +20,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Playwright\Browser\BrowserBuilder;
 use Playwright\Browser\BrowserInterface;
+use Playwright\Configuration\PlaywrightConfig;
 use Playwright\PlaywrightClient;
 use Playwright\PlaywrightFactory;
 
@@ -91,6 +92,22 @@ final class ConnectOverCDPTest extends TestCase
 
         $this->assertCount(1, $pages);
         $this->assertSame('Still here', $pages[0]->locator('h1')->textContent());
+    }
+
+    #[Test]
+    public function itAppliesDefaultsOnlyToNewContexts(): void
+    {
+        $measure = '() => [innerWidth, innerHeight]';
+        $original = $this->connect()->context()->newPage()->evaluate($measure);
+        $client = PlaywrightFactory::create(new PlaywrightConfig(contextOptions: [
+            'viewport' => ['width' => 684, 'height' => 412],
+        ]));
+        $this->clients[] = $client;
+
+        $browser = $client->chromium()->connectOverCDP($this->endpointURL);
+
+        $this->assertSame($original, $browser->context()->newPage()->evaluate($measure));
+        $this->assertSame([684, 412], $browser->newContext()->newPage()->evaluate($measure));
     }
 
     private function connect(): BrowserInterface

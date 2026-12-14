@@ -28,6 +28,32 @@ use Psr\Log\NullLogger;
 #[CoversClass(PlaywrightClient::class)]
 final class BrowserBuilderRemoteEndpointTest extends TestCase
 {
+    #[DataProvider('connections')]
+    public function testExplicitConnectPassesConfiguredContextOptionsOnly(bool $cdp): void
+    {
+        $transport = new MockTransport();
+        $transport->queueResponse(['browserId' => 'browser', 'defaultContextId' => 'context', 'version' => '1.0']);
+        $config = new PlaywrightConfig(videosDir: '/tmp/videos', contextOptions: ['locale' => 'fr-FR']);
+        $client = new PlaywrightClient($transport, new NullLogger(), $config);
+
+        if ($cdp) {
+            $client->chromium()->connectOverCDP('http://localhost:9222/', ['timeout' => 500]);
+        } else {
+            $client->chromium()->connect('ws://explicit:3000/', ['timeout' => 500]);
+        }
+
+        $message = $transport->getSentMessages()[0];
+        $this->assertSame(['locale' => 'fr-FR'], $message['contextOptions']);
+        $this->assertSame(['timeout' => 500], $message['options']);
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function connections(): iterable
+    {
+        yield 'BrowserServer' => [false];
+        yield 'CDP' => [true];
+    }
+
     #[DataProvider('browsers')]
     public function testLaunchConnectsToTheConfiguredEndpoint(string $browserType): void
     {

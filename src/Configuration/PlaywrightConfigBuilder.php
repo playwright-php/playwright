@@ -54,6 +54,9 @@ final class PlaywrightConfigBuilder
 
     private ?string $videosDir = null;
 
+    /** @var array<string, mixed> */
+    private array $contextOptions = [];
+
     private bool $tracingEnabled = false;
 
     private ?string $traceDir = null;
@@ -256,6 +259,18 @@ final class PlaywrightConfigBuilder
         return $this;
     }
 
+    /**
+     * Set defaults for new browser contexts. A later call replaces the entire set.
+     *
+     * @param array<string, mixed> $contextOptions
+     */
+    public function withContextOptions(array $contextOptions): self
+    {
+        $this->contextOptions = $contextOptions;
+
+        return $this;
+    }
+
     public function withTracing(bool $enabled, ?string $traceDir = null, bool $screenshots = true, bool $snapshots = true): self
     {
         $this->tracingEnabled = $enabled;
@@ -340,6 +355,7 @@ final class PlaywrightConfigBuilder
             logger: $this->logger,
             executablePath: $this->executablePath,
             wsEndpoint: $this->wsEndpoint,
+            contextOptions: $this->contextOptions,
         );
     }
 

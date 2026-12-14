@@ -23,6 +23,7 @@ use Psr\Log\LoggerInterface;
 final class PlaywrightConfig
 {
     /**
+     * @param array<string, mixed>  $contextOptions
      * @param array<int, string>    $args
      * @param array<string, string> $env
      * @param array{
@@ -61,6 +62,7 @@ final class PlaywrightConfig
 
         public readonly ?string $executablePath = null,
         public readonly ?string $wsEndpoint = null,
+        public readonly array $contextOptions = [],
     ) {
     }
 
@@ -97,7 +99,7 @@ final class PlaywrightConfig
             $options['recordVideo'] = ['dir' => $this->videosDir];
         }
 
-        return $options;
+        return $this->contextOptions + $options;
     }
 
     /**
@@ -126,6 +128,7 @@ final class PlaywrightConfig
             wsEndpoint: $this->wsEndpoint,
             logger: $this->logger,
             executablePath: $this->executablePath,
+            contextOptions: $this->contextOptions,
         );
     }
 

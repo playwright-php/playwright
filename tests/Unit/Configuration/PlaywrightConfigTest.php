@@ -26,6 +26,19 @@ use Playwright\Tests\Mocks\TestLogger;
 class PlaywrightConfigTest extends TestCase
 {
     #[Test]
+    public function itPreservesContextOptionsWhenChangingTheNodePath(): void
+    {
+        $options = ['locale' => 'fr-FR', 'recordVideo' => ['dir' => '/custom']];
+        $config = new PlaywrightConfig(videosDir: '/default', contextOptions: $options);
+
+        $this->assertSame($options, $config->withNodePath('/bin/node')->toContextOptions());
+        $this->assertSame(['locale' => 'fr-FR', 'recordVideo' => ['dir' => '/default']], (new PlaywrightConfig(
+            videosDir: '/default',
+            contextOptions: ['locale' => 'fr-FR'],
+        ))->toContextOptions());
+    }
+
+    #[Test]
     public function itCanBeInstantiatedWithDefaults(): void
     {
         $config = new PlaywrightConfig();

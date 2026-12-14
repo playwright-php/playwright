@@ -177,7 +177,7 @@ final class BrowserBuilder
      */
     public function connect(string $wsEndpoint, array $options = []): BrowserInterface
     {
-        return $this->connectToBrowserServer($wsEndpoint, $options);
+        return $this->connectToBrowserServer($wsEndpoint, $options, $this->config->contextOptions);
     }
 
     /**
@@ -247,6 +247,7 @@ final class BrowserBuilder
 
         $response = $this->transport->send([
             'action' => 'connectOverCDP',
+            'contextOptions' => $this->config->contextOptions,
             'browser' => $this->browserType,
             'endpointURL' => $endpointURL,
             'options' => $options,

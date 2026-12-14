@@ -94,6 +94,47 @@ Apple Safari.
 Installing several browsers does not make a script run in all of them. Each
 launch still selects one browser type.
 
+## Set browser context defaults
+
+Use the option names accepted by Playwright's `browser.newContext()`.
+The initial context and each new context inherit these settings.
+Override an option for a single context by passing it to `newContext()`.
+
+```php
+use Playwright\Configuration\PlaywrightConfig;
+use Playwright\PlaywrightFactory;
+
+$client = PlaywrightFactory::create(new PlaywrightConfig(contextOptions: [
+    'locale' => 'fr-FR',
+    'timezoneId' => 'Europe/Paris',
+]));
+
+try {
+    $browser = $client->chromium()->launch();
+    $page = $browser->newPage();
+    $italian = $browser->newContext(['locale' => 'it-IT'])->newPage();
+
+    echo $page->evaluate('() => navigator.language'); // fr-FR
+    echo $italian->evaluate('() => navigator.language'); // it-IT
+} finally {
+    $client->close();
+}
+```
+
+To keep your environment settings, call `withContextOptions()` before `build()`.
+
+```php
+use Playwright\Configuration\PlaywrightConfigBuilder;
+
+$config = PlaywrightConfigBuilder::fromEnv()
+    ->withContextOptions(['locale' => 'fr-FR'])
+    ->build();
+```
+
+Options replace the entire value for that key. For example, an explicit
+`recordVideo` replaces the recording settings derived from `videosDir`.
+Connecting to an existing CDP context leaves that context unchanged.
+
 ## Launch a Chromium channel
 
 A channel selects a Chromium distribution at launch. It is not another browser
