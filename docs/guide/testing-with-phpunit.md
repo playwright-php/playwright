@@ -104,3 +104,60 @@ directory) when the context closes.
 When tracing is active, every `$this->expect(...)` assertion appears in the trace as a named group, such as
 `expect(#submit).toBeVisible`, with the polled calls nested inside it. Outside the trait, pass the tracing handle
 explicitly: `expect($locator, $context->tracing())`.
+
+## Custom expectations
+
+Extend `Playwright\Testing\AbstractExpectDecorator` and pass a closure that creates
+a fresh `ExpectInterface` for each native assertion. Use the PHPUnit-enabled
+factory from your test case to preserve assertion counts and tracing.
+
+For example, a cart can report its item count through a data attribute.
+Click once and retry only the read. The same object also supports native
+assertions such as `toBeVisible()`.
+
+~~~php
+use PHPUnit\Framework\Assert;
+use Playwright\Locator\LocatorInterface;
+use Playwright\Testing\AbstractExpectDecorator;
+use Playwright\Testing\PlaywrightTestCase;
+
+final class CartAssertions extends AbstractExpectDecorator
+{
+    public function __construct(private LocatorInterface $cart, Closure $factory)
+    {
+        parent::__construct($factory);
+    }
+
+    public function toHaveItems(int $count): void
+    {
+        $negated = $this->consumeNegation();
+        $matches = static fn (?string $value): bool =>
+            $value !== null && (($value === (string) $count) !== $negated);
+        $actual = $this->poll(fn () => $this->cart->getAttribute('data-items'), $matches);
+        Assert::assertTrue($matches($actual), 'Cart item count was '.($actual ?? 'missing'));
+    }
+}
+
+final class CartCountTest extends PlaywrightTestCase
+{
+    public function testAddItem(): void
+    {
+        $this->page->setContent(<<<'HTML'
+            <main data-items="0"><button onclick="this.parentNode.dataset.items++">Add</button></main>
+            HTML);
+        $cart = $this->page->locator('main');
+        $check = new CartAssertions($cart, fn () => $this->expect($cart));
+
+        $cart->getByRole('button')->click();
+
+        $check->toBeVisible();
+        $check->withTimeout(1000)->toHaveItems(1);
+    }
+}
+~~~
+
+In each custom matcher, call `$this->consumeNegation()` before validation.
+`$this->poll($observe, $matches)` returns the first matching observation or
+the last observation at timeout. Assert on that result, including availability
+when a missing value would make a negative assertion ambiguous. Probe
+exceptions propagate immediately. A zero timeout samples once.

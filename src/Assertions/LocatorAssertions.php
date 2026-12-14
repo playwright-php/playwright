@@ -20,6 +20,7 @@ use Playwright\Assertions\Internal\AriaSnapshot;
 use Playwright\Assertions\Internal\ScreenshotExpectation;
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
 use Playwright\Locator\Locator;
+use Playwright\Locator\LocatorDecorator;
 use Playwright\Locator\LocatorInterface;
 use Playwright\Tracing\TracingInterface;
 
@@ -666,7 +667,7 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     public function toHaveScreenshot(string $path, ?ToHaveScreenshotOptions $options = null): self
     {
         $options ??= new ToHaveScreenshotOptions();
-        $subject = $this->locator;
+        $subject = LocatorDecorator::unwrap($this->locator);
         if (!$subject instanceof Locator) {
             throw new \LogicException(sprintf('toHaveScreenshot() needs a %s created by Playwright PHP, %s given.', Locator::class, get_debug_type($subject)));
         }
