@@ -68,6 +68,22 @@ Run:
 REMOTE_WS_ENDPOINT='ws://127.0.0.1:PORT/ID' php your-script.php
 ```
 
+### Debug a remote browser
+
+With Playwright 1.66, `$page->pause()` returns immediately when you connect
+to a default `launchServer()` instance, even if the server runs a headed
+browser. Calling `withInspector()` before `connect()` cannot change how the
+server started.
+
+To pause at a specific line, launch a headed browser directly on a machine
+where you can see the Inspector. Replace the connection step above with
+`$browser = $playwright->chromium()->withHeadless(false)->launch();` and
+call `$page->pause();` after navigation. Click **Resume** to continue.
+
+For a remote session, start the browser server with `PWDEBUG=1` and an
+interactive display. The Inspector opens on the server and can stop at the
+first action, before your explicit `pause()`.
+
 ### Configure a remote endpoint
 
 Set `wsEndpoint` to make `launch()` connect to a remote Playwright browser instead of starting a local browser:
