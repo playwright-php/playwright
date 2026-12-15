@@ -81,6 +81,8 @@ final class PageAssertionsTest extends TestCase
         $url = Expect::page($this->page)->withTimeout(0);
         $url->not()->toHaveURL('/index.html');
         $url->toHaveURL(new Regex('/\/INDEX\.html$/i'));
+        $url->toHaveURL(new Regex('/INDEX/'), new AssertionOptions(ignoreCase: true));
+        $url->not()->toHaveURL(new Regex('/INDEX/i'), new AssertionOptions(ignoreCase: false));
         $url->not()->toHaveURL('/index/');
         $url->not()->toHaveURL(new Regex('/missing/'));
 

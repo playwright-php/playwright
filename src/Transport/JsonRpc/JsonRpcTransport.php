@@ -68,6 +68,7 @@ final class JsonRpcTransport implements TransportInterface
         'locator.dragAndDrop',
         'locator.drop',
         'locator.expectScreenshot',
+        'locator.expectText',
         'locator.fill',
         'locator.focus',
         'locator.getAttribute',

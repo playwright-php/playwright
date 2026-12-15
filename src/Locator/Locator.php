@@ -630,6 +630,33 @@ final class Locator implements \Stringable, LocatorInterface
     }
 
     /**
+     * @internal returns true on success or the text Playwright observed
+     *
+     * @param list<string|array{string, string}>                         $expected
+     * @param array{timeout: int, useInnerText: bool, ignoreCase?: bool} $options
+     *
+     * @return true|string|list<string>
+     */
+    public function expectText(array $expected, bool $list, bool $negated, array $options): true|string|array
+    {
+        $response = $this->sendCommand('locator.expectText', [
+            'expected' => $list ? $expected : $expected[0],
+            'list' => $list,
+            'negated' => $negated,
+            'options' => $options,
+        ]);
+        $value = $response['value'] ?? null;
+        if (true === $value || (!$list && is_string($value))) {
+            return $value;
+        }
+        if ($list && is_array($value) && array_is_list($value) && array_filter($value, 'is_string') === $value) {
+            return $value;
+        }
+
+        throw new ProtocolErrorException('Invalid text assertion response from transport', 0);
+    }
+
+    /**
      * @param array<string, mixed>|TextContentOptions $options
      */
     public function textContent(array|TextContentOptions $options = []): ?string

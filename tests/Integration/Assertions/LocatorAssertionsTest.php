@@ -92,6 +92,35 @@ final class LocatorAssertionsTest extends TestCase
     }
 
     #[Test]
+    public function itDoesNotNegateAMissingTextTarget(): void
+    {
+        $this->expectException(AssertionException::class);
+        Expect::locator($this->page->locator('#missing'))->withTimeout(50)->not()->toHaveText(new \Playwright\Regex('/Paid/'));
+    }
+
+    #[Test]
+    public function itMatchesShadowTextAndHonorsExplicitCaseOptions(): void
+    {
+        $this->page->setContent('<div id="host"></div>');
+        $this->page->evaluate('() => document.querySelector("#host").attachShadow({mode: "open"}).innerHTML = "<span>Paid</span>"');
+        $text = Expect::locator($this->page->locator('#host'))->withTimeout(0);
+        $text->toHaveText(new \Playwright\Regex('/Paid/'));
+        $text->toHaveText(new \Playwright\Regex('/paid/'), new AssertionOptions(ignoreCase: true));
+        $text->not()->toHaveText(new \Playwright\Regex('/paid/i'), new AssertionOptions(ignoreCase: false));
+        $this->addToAssertionCount(3);
+    }
+
+    #[Test]
+    public function itWaitsForTextOnADecoratedLocator(): void
+    {
+        $this->page->setContent('<p>Pending</p>');
+        $decorated = new class($this->page->locator('p')) extends \Playwright\Locator\LocatorDecorator {};
+        $this->page->evaluate('() => { setTimeout(() => document.querySelector("p").textContent = "Paid", 50); }');
+        Expect::locator($decorated)->withTimeout(2000)->toHaveText(new \Playwright\Regex('/Paid/'));
+        $this->assertSame('Paid', $decorated->textContent());
+    }
+
+    #[Test]
     public function itMatchesMixedListsInOrderWithExactCardinality(): void
     {
         $this->page->setContent('<li>  First   item  </li><li>Two</li>');

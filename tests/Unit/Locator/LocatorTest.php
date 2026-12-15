@@ -67,6 +67,29 @@ final class LocatorTest extends TestCase
         rmdir($this->tmpDir);
     }
 
+    public function testTextAssertionSendsMixedListsInOneCommand(): void
+    {
+        $options = ['timeout' => 1000, 'useInnerText' => true, 'ignoreCase' => false];
+        $this->transport->expects($this->once())->method('send')->with([
+            'expected' => ['One', ['two', 'i']],
+            'list' => true,
+            'negated' => true,
+            'options' => $options,
+            'action' => 'locator.expectText',
+            'pageId' => 'page1',
+            'selector' => '.element',
+        ])->willReturn(['value' => ['One', 'two']]);
+
+        $this->assertSame(['One', 'two'], $this->locator->expectText(['One', ['two', 'i']], true, true, $options));
+    }
+
+    public function testTextAssertionRejectsInvalidResponses(): void
+    {
+        $this->transport->method('send')->willReturn(['value' => [null]]);
+        $this->expectException(ProtocolErrorException::class);
+        $this->locator->expectText(['One'], true, false, ['timeout' => 1, 'useInnerText' => false]);
+    }
+
     public function testToString(): void
     {
         $result = (string) $this->locator;

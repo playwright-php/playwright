@@ -19,6 +19,7 @@ use Playwright\Assertions\Internal\AbstractAssertions;
 use Playwright\Assertions\Internal\AriaSnapshot;
 use Playwright\Assertions\Internal\ScreenshotExpectation;
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
+use Playwright\Exception\PlaywrightException;
 use Playwright\Locator\Locator;
 use Playwright\Locator\LocatorDecorator;
 use Playwright\Locator\LocatorInterface;
@@ -212,58 +213,40 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     public function toHaveText(string|Regex|array $expected, ?AssertionOptions $options = null): self
     {
         $useInner = $options->useInnerText ?? false;
-        $items = is_array($expected) ? array_values($expected) : [$expected];
-        $patterns = [];
-        foreach ($items as $index => $item) {
-            if ($item instanceof Regex) {
-                $patterns[$index] = self::regexParts($item);
-            } elseif (!\is_string($item)) {
-                throw new \InvalidArgumentException('Each expected text must be a string or a Regex.');
-            }
+        $values = [];
+        foreach (is_array($expected) ? $expected : [$expected] as $item) {
+            $values[] = match (true) {
+                $item instanceof Regex => self::regexParts($item),
+                is_string($item) => $item,
+                default => throw new \InvalidArgumentException('Each expected text must be a string or a Regex.'),
+            };
         }
-
-        $actual = null;
-        $predicate = function () use ($expected, $items, $patterns, $useInner, &$actual): bool {
-            if ($patterns) {
-                [$matches, $texts] = $this->matchTextPatterns($patterns, $expected instanceof Regex, $useInner);
-                $actual = is_array($expected) ? $texts : ($texts[0] ?? null);
-                if (!$matches) {
-                    return false;
-                }
-            } elseif (is_array($expected)) {
-                $actual = $useInner ? $this->locator->allInnerTexts() : $this->locator->allTextContents();
-                $texts = array_values($actual);
-            } else {
-                $actual = ($useInner ? $this->locator->innerText() : $this->locator->textContent()) ?? '';
-                $texts = [$actual];
-            }
-
-            if (count($items) !== count($texts)) {
-                return false;
-            }
-            foreach ($items as $index => $item) {
-                if (is_string($item) && self::normalizeWhiteSpace($texts[$index]) !== self::normalizeWhiteSpace($item)) {
-                    return false;
-                }
-            }
-
-            return true;
-        };
 
         $negated = $this->isNegated();
 
         try {
-            $this->assertCondition(
-                $predicate,
-                'toHaveText',
-                $options,
-                'Expected locator to have text.',
-                'Expected locator not to have text.',
-                $expected,
-                static function () use (&$actual): array|string|null {
-                    return $actual;
-                },
-            );
+            $subject = LocatorDecorator::unwrap($this->locator);
+            if ($subject instanceof Locator) {
+                $this->assertWithNativeWait('toHaveText', $options?->timeoutMs, static function (int $timeout, bool $negated) use ($subject, $values, $expected, $options, $useInner): void {
+                    $params = ['timeout' => max(1, $timeout), 'useInnerText' => $useInner];
+                    if (null !== $options?->ignoreCase) {
+                        $params['ignoreCase'] = $options->ignoreCase;
+                    }
+                    $message = $options->message ?? ($negated ? 'Expected locator not to have text.' : 'Expected locator to have text.');
+                    try {
+                        $actual = $subject->expectText($values, is_array($expected), $negated, $params);
+                    } catch (PlaywrightException $error) {
+                        throw new AssertionException(self::describe($message, $error), expected: $expected, previous: $error);
+                    }
+                    if (true !== $actual) {
+                        throw new AssertionException($message, $actual, $expected);
+                    }
+                });
+
+                return $this;
+            }
+
+            $this->assertCustomLocatorText($values, $expected, $options);
         } catch (AssertionException $e) {
             if ($negated || !\is_string($expected) || !\is_string($e->actual)) {
                 throw $e;
@@ -719,6 +702,55 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     }
 
     /**
+     * @param list<string|array{string, string}> $items
+     * @param string|Regex|array<string|Regex>   $expected
+     */
+    private function assertCustomLocatorText(array $items, string|Regex|array $expected, ?AssertionOptions $options): void
+    {
+        $patterns = array_filter($items, 'is_array');
+        $useInner = $options->useInnerText ?? false;
+        $actual = null;
+        $predicate = function () use ($expected, $items, $patterns, $useInner, &$actual): bool {
+            if ($patterns) {
+                [$matches, $texts] = $this->matchTextPatterns($patterns, $expected instanceof Regex, $useInner);
+                $actual = is_array($expected) ? $texts : ($texts[0] ?? null);
+                if (!$matches) {
+                    return false;
+                }
+            } elseif (is_array($expected)) {
+                $actual = $useInner ? $this->locator->allInnerTexts() : $this->locator->allTextContents();
+                $texts = array_values($actual);
+            } else {
+                $actual = ($useInner ? $this->locator->innerText() : $this->locator->textContent()) ?? '';
+                $texts = [$actual];
+            }
+
+            if (count($items) !== count($texts)) {
+                return false;
+            }
+            foreach ($items as $index => $item) {
+                if (is_string($item) && self::normalizeWhiteSpace($texts[$index]) !== self::normalizeWhiteSpace($item)) {
+                    return false;
+                }
+            }
+
+            return true;
+        };
+
+        $this->assertCondition(
+            $predicate,
+            'toHaveText',
+            $options,
+            'Expected locator to have text.',
+            'Expected locator not to have text.',
+            $expected,
+            static function () use (&$actual): array|string|null {
+                return $actual;
+            },
+        );
+    }
+
+    /**
      * Match all patterns in one browser call and keep the same text snapshot
      * for the string entries and failure diagnostics.
      *
@@ -730,6 +762,8 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     {
         $result = $this->locator->evaluateAll(<<<'JS'
             (elements, { patterns, single, inner }) => {
+                if (single && !elements.length)
+                    throw new Error('No matching element');
                 if (single && elements.length > 1)
                     throw new Error('strict mode violation: expected one element, got ' + elements.length);
                 const texts = elements.map(el => (inner ? el.innerText : el.textContent) ?? '');

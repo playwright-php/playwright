@@ -95,6 +95,10 @@ expect($heading)->toContainText('Order');
 
 Use `Playwright\Regex` for a JavaScript regular expression. A string such as
 `/Paid/` is literal. In a list, each entry can be a string or a pattern.
+Playwright locators and their decorators use the native matcher. A negated
+single-element check still waits for the element to exist. An explicit
+`AssertionOptions::$ignoreCase` overrides the pattern’s `i` flag for native
+text and URL checks.
 
 ```php
 use Playwright\Regex;

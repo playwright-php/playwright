@@ -175,7 +175,7 @@ abstract class AbstractAssertions
      * Appends Playwright's error to the failure message, without the terminal
      * colors Playwright puts in its call log.
      */
-    private static function describe(string $message, \Throwable $error): string
+    protected static function describe(string $message, \Throwable $error): string
     {
         $detail = trim((string) preg_replace('/\e\[[0-9;]*m/', '', $error->getMessage()));
 

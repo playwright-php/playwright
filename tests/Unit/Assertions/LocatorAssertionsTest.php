@@ -199,6 +199,19 @@ final class LocatorAssertionsTest extends TestCase
         (new LocatorAssertions($locator))->withTimeout(0)->not()->toHaveText(new Regex('/items/'));
     }
 
+    public function testCustomLocatorPreservesMixedTextExpectations(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->expects($this->exactly(2))->method('evaluateAll')->willReturn(
+            ['matches' => true, 'texts' => ['First   item', 'Paid']],
+            ['matches' => false, 'texts' => ['First item', 'Pending']],
+        );
+        $assertions = (new LocatorAssertions($locator))->withTimeout(0);
+        $expected = ['First item', new Regex('/Paid/')];
+        $assertions->toHaveText($expected);
+        $assertions->not()->toHaveText($expected);
+    }
+
     public function testToHaveTextSupportsMultipleInnerTexts(): void
     {
         $locator = $this->createMock(LocatorInterface::class);
