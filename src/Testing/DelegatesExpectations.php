@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Testing;
 
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
+use Playwright\Regex;
 
 /** @internal */
 trait DelegatesExpectations
@@ -43,7 +44,8 @@ trait DelegatesExpectations
         $this->afterAssertion();
     }
 
-    public function toHaveText(string $text): void
+    /** @param string|Regex|array<string|Regex> $text */
+    public function toHaveText(string|Regex|array $text): void
     {
         $this->nativeExpectation()->toHaveText($text);
         $this->afterAssertion();
@@ -142,7 +144,7 @@ trait DelegatesExpectations
         $this->afterAssertion();
     }
 
-    public function toHaveURL(string $url): void
+    public function toHaveURL(string|\Stringable|Regex $url): void
     {
         $this->nativeExpectation()->toHaveURL($url);
         $this->afterAssertion();

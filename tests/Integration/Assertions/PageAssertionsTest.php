@@ -19,7 +19,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Playwright\Assertions\AssertionOptions;
 use Playwright\Assertions\Expect;
+use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\PageAssertions;
+use Playwright\Regex;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 use Playwright\Tests\Support\RouteServerTestTrait;
 
@@ -44,6 +46,24 @@ final class PageAssertionsTest extends TestCase
     protected function tearDown(): void
     {
         $this->tearDownPlaywright();
+    }
+
+    #[Test]
+    public function itMatchesUrlPatternsAndKeepsSlashDelimitedStringsLiteral(): void
+    {
+        $url = Expect::page($this->page)->withTimeout(0);
+        $url->toHaveURL(new Regex('/\/INDEX\.html$/i'));
+        $url->not()->toHaveURL('/index/');
+        $url->not()->toHaveURL(new Regex('/missing/'));
+
+        $pattern = new Regex('/missing/');
+        try {
+            $url->toHaveURL($pattern);
+            $this->fail('Expected a URL mismatch.');
+        } catch (AssertionException $error) {
+            $this->assertSame($pattern, $error->expected);
+            $this->assertSame($this->page->url(), $error->actual);
+        }
     }
 
     #[Test]

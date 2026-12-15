@@ -22,6 +22,7 @@ use Playwright\Assertions\Options\ToHaveScreenshotOptions;
 use Playwright\Locator\Locator;
 use Playwright\Locator\LocatorDecorator;
 use Playwright\Locator\LocatorInterface;
+use Playwright\Regex;
 use Playwright\Tracing\TracingInterface;
 
 final class LocatorAssertions extends AbstractAssertions implements LocatorAssertionsInterface
@@ -203,29 +204,50 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     }
 
     /**
-     * Matches the whole text, as Playwright does: use toContainText() for a
-     * partial match. Whitespace is normalized on both sides.
+     * Strings match the whole normalized text. Regex patterns match the raw text.
+     * An array matches the same number of elements in order.
      *
-     * @param string|array<string> $expected
+     * @param string|Regex|array<string|Regex> $expected
      */
-    public function toHaveText(string|array $expected, ?AssertionOptions $options = null): self
+    public function toHaveText(string|Regex|array $expected, ?AssertionOptions $options = null): self
     {
-        $useInner = $options?->useInnerText;
-        if (!is_bool($useInner)) {
-            $useInner = false;
+        $useInner = $options->useInnerText ?? false;
+        $items = is_array($expected) ? array_values($expected) : [$expected];
+        $patterns = [];
+        foreach ($items as $index => $item) {
+            if ($item instanceof Regex) {
+                $patterns[$index] = self::regexParts($item);
+            } elseif (!\is_string($item)) {
+                throw new \InvalidArgumentException('Each expected text must be a string or a Regex.');
+            }
         }
 
         $actual = null;
-        $predicate = function () use ($expected, $useInner, &$actual): bool {
-            $actual = \is_array($expected)
-                ? ($useInner ? $this->locator->allInnerTexts() : $this->locator->allTextContents())
-                : (($useInner ? $this->locator->innerText() : $this->locator->textContent()) ?? '');
-
-            if (\is_array($expected) && \is_array($actual)) {
-                return array_map(self::normalizeWhiteSpace(...), array_values($actual)) === array_map(self::normalizeWhiteSpace(...), array_values($expected));
+        $predicate = function () use ($expected, $items, $patterns, $useInner, &$actual): bool {
+            if ($patterns) {
+                [$matches, $texts] = $this->matchTextPatterns($patterns, $expected instanceof Regex, $useInner);
+                $actual = is_array($expected) ? $texts : ($texts[0] ?? null);
+                if (!$matches) {
+                    return false;
+                }
+            } elseif (is_array($expected)) {
+                $actual = $useInner ? $this->locator->allInnerTexts() : $this->locator->allTextContents();
+                $texts = array_values($actual);
+            } else {
+                $actual = ($useInner ? $this->locator->innerText() : $this->locator->textContent()) ?? '';
+                $texts = [$actual];
             }
 
-            return \is_string($expected) && \is_string($actual) && self::normalizeWhiteSpace($actual) === self::normalizeWhiteSpace($expected);
+            if (count($items) !== count($texts)) {
+                return false;
+            }
+            foreach ($items as $index => $item) {
+                if (is_string($item) && self::normalizeWhiteSpace($texts[$index]) !== self::normalizeWhiteSpace($item)) {
+                    return false;
+                }
+            }
+
+            return true;
         };
 
         $negated = $this->isNegated();
@@ -694,6 +716,42 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
     protected function subjectName(): string
     {
         return $this->locator->getSelector();
+    }
+
+    /**
+     * Match all patterns in one browser call and keep the same text snapshot
+     * for the string entries and failure diagnostics.
+     *
+     * @param array<int, array{string, string}> $patterns
+     *
+     * @return array{bool, list<string>}
+     */
+    private function matchTextPatterns(array $patterns, bool $single, bool $useInner): array
+    {
+        $result = $this->locator->evaluateAll(<<<'JS'
+            (elements, { patterns, single, inner }) => {
+                if (single && elements.length > 1)
+                    throw new Error('strict mode violation: expected one element, got ' + elements.length);
+                const texts = elements.map(el => (inner ? el.innerText : el.textContent) ?? '');
+                const matches = Object.entries(patterns).every(([i, pattern]) =>
+                    i < texts.length && new RegExp(...pattern).test(texts[i]));
+                return { texts, matches };
+            }
+            JS, ['patterns' => $patterns, 'single' => $single, 'inner' => $useInner]);
+
+        if (!is_array($result) || !is_bool($result['matches'] ?? null) || !is_array($result['texts'] ?? null)) {
+            throw new \UnexpectedValueException('Invalid text match result.');
+        }
+
+        $texts = [];
+        foreach ($result['texts'] as $text) {
+            if (!\is_string($text)) {
+                throw new \UnexpectedValueException('Expected a string for each element.');
+            }
+            $texts[] = $text;
+        }
+
+        return [$result['matches'], $texts];
     }
 
     /**

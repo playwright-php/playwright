@@ -22,10 +22,13 @@ use Playwright\Assertions\Expect as AssertionsExpect;
 use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\LocatorAssertions;
 use Playwright\Assertions\PageAssertions;
+use Playwright\Regex;
 use Playwright\Testing\Expect;
 use Playwright\Testing\ExpectDecorator;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 use Playwright\Tests\Support\RouteServerTestTrait;
+
+use function Playwright\Testing\expect;
 
 #[CoversClass(Expect::class)]
 #[CoversClass(ExpectDecorator::class)]
@@ -92,6 +95,17 @@ class ExpectTest extends TestCase
 
         $expect = $this->expect($this->page->locator('h1'));
         $expect->not()->toHaveText('Wrong Text');
+    }
+
+    #[Test]
+    public function itPassesRegularExpressionsThroughBothExpectationFactories(): void
+    {
+        expect($this->page->locator('h1'))->toHaveText(new Regex('/^expect test$/i'));
+        $this->expect($this->page->locator('button'))->toHaveText(['Button 1', new Regex('/^Button [2-9]$/')]);
+        $this->expect($this->page)->toHaveURL(new Regex('/index\.html$/'));
+        $url = $this->createStub(\Stringable::class);
+        $url->method('__toString')->willReturn($this->page->url());
+        $this->expect($this->page)->toHaveURL($url);
     }
 
     #[Test]

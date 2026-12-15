@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Playwright\Assertions\Poll;
+use Playwright\Regex;
 use Playwright\Testing\AbstractExpectDecorator;
 use Playwright\Testing\ExpectInterface;
 
@@ -41,6 +42,19 @@ final class AbstractExpectDecoratorTest extends TestCase
             $this->assertSame('failed', $error->getMessage());
         }
         $expect->toHaveText('ok');
+    }
+
+    public function testCustomDecoratorForwardsPatternsWithoutConvertingThemToStrings(): void
+    {
+        $native = $this->createMock(ExpectInterface::class);
+        $items = ['Cart', new Regex('/^\d+ items$/')];
+        $url = new Regex('/cart$/');
+        $native->expects($this->once())->method('toHaveText')->with($this->identicalTo($items));
+        $native->expects($this->once())->method('toHaveURL')->with($this->identicalTo($url));
+
+        $expect = new class(static fn () => $native) extends AbstractExpectDecorator {};
+        $expect->toHaveText($items);
+        $expect->toHaveURL($url);
     }
 
     public function testCustomPollingAndNegation(): void

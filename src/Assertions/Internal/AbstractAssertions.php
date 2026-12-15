@@ -16,6 +16,7 @@ namespace Playwright\Assertions\Internal;
 
 use Playwright\Assertions\AssertionOptions;
 use Playwright\Assertions\Failure\AssertionException;
+use Playwright\Regex;
 use Playwright\Tracing\TracingInterface;
 
 abstract class AbstractAssertions
@@ -26,6 +27,15 @@ abstract class AbstractAssertions
 
     public function __construct(private readonly ?TracingInterface $tracing = null)
     {
+    }
+
+    /** @return array{string, string} Source and flags for JavaScript's RegExp constructor. */
+    protected static function regexParts(Regex $regex): array
+    {
+        $end = strrpos($regex->pattern, '/');
+        \assert(false !== $end);
+
+        return [substr($regex->pattern, 1, $end - 1), substr($regex->pattern, $end + 1)];
     }
 
     protected function negate(): void

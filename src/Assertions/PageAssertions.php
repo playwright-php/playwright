@@ -20,6 +20,7 @@ use Playwright\Assertions\Internal\ScreenshotExpectation;
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
 use Playwright\Page\Page;
 use Playwright\Page\PageInterface;
+use Playwright\Regex;
 use Playwright\Tracing\TracingInterface;
 
 final class PageAssertions extends AbstractAssertions implements PageAssertionsInterface
@@ -76,16 +77,18 @@ final class PageAssertions extends AbstractAssertions implements PageAssertionsI
         return $this;
     }
 
-    public function toHaveURL(string|\Stringable $expected, ?AssertionOptions $options = null): self
+    public function toHaveURL(string|\Stringable|Regex $expected, ?AssertionOptions $options = null): self
     {
-        $expected = (string) $expected;
+        $value = $expected instanceof Regex ? self::regexParts($expected) : (string) $expected;
         $this->assertCondition(
-            fn (): bool => $this->page->url() === $expected,
+            fn (): bool => is_string($value)
+                ? $this->page->url() === $value
+                : true === $this->page->evaluate('pattern => new RegExp(...pattern).test(location.href)', $value),
             'toHaveURL',
             $options,
             'Expected page URL to match.',
             'Expected page URL not to match.',
-            $expected,
+            $expected instanceof Regex ? $expected : $value,
             fn (): string => $this->page->url(),
         );
 

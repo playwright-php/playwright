@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Assertions;
 
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
+use Playwright\Regex;
 
 interface LocatorAssertionsInterface
 {
@@ -55,11 +56,11 @@ interface LocatorAssertionsInterface
     public function toHaveFocus(?AssertionOptions $options = null): self;
 
     /**
-     * @param string|array<string> $expected
+     * @param string|Regex|array<string|Regex> $expected
      *
      * @return $this
      */
-    public function toHaveText(string|array $expected, ?AssertionOptions $options = null): self;
+    public function toHaveText(string|Regex|array $expected, ?AssertionOptions $options = null): self;
 
     public function toContainText(string $expected, ?AssertionOptions $options = null): self;
 
