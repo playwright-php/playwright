@@ -16,6 +16,7 @@
 - `PlaywrightConfig::$contextOptions` and `PlaywrightConfigBuilder::withContextOptions()` set defaults for the initial context and each `newContext()` call (#252)
 
 ### Changed
+- **BC break** Custom assertion implementations must accept `string|Regex|array` in `toHaveText()` and `string|Stringable|Regex` in `toHaveURL()` (#254)
 - `ScreenshotHelper::cleanupOldScreenshots()` and `getDirectoryInfo()` include `.jpeg`, `.jpg` and `.webp` files along with `.png`; cleanup now deletes old files of these formats (#208)
 - Storage-state files written by `storageState($path)` and `StorageState::saveToFile()` are created with owner-only permissions (0600) and replaced atomically (#218)
 
