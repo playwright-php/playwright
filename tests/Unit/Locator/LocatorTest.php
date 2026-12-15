@@ -1067,6 +1067,30 @@ final class LocatorTest extends TestCase
         (new Locator($transport, 'page1', '#f'))->setInputFiles('nope.txt');
     }
 
+    public function testAccessibleDescriptionDistinguishesAMatchFromAnEmptyDescription(): void
+    {
+        $this->transport
+            ->expects($this->exactly(2))
+            ->method('send')
+            ->with($this->callback(static fn (array $payload): bool => 'locator.checkAccessibleDescription' === $payload['action']
+                && 'Hint' === $payload['expected']
+                && true === $payload['ignoreCase']))
+            ->willReturn(['value' => true], ['value' => '']);
+
+        $this->assertTrue($this->locator->checkAccessibleDescription('Hint', true));
+        $this->assertSame('', $this->locator->checkAccessibleDescription('Hint', true));
+    }
+
+    public function testAccessibleDescriptionRejectsAMismatchWithoutTheObservedText(): void
+    {
+        $this->transport->method('send')->willReturn(['value' => false]);
+
+        $this->expectException(ProtocolErrorException::class);
+        $this->expectExceptionMessage('Invalid accessible description response');
+
+        $this->locator->checkAccessibleDescription('Hint', false);
+    }
+
     public function testAriaSnapshotRejectsANonStringPayload(): void
     {
         $this->transport->method('send')->willReturn(['value' => ['not', 'a', 'string']]);
