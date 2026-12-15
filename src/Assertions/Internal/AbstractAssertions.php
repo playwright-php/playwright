@@ -101,12 +101,20 @@ abstract class AbstractAssertions
             throw new \LogicException(sprintf('%s() cannot be negated.', $matcher));
         }
 
+        $this->assertWithNativeWait($matcher, $timeoutMs, static fn (int $timeout) => $assertion($timeout));
+    }
+
+    /** @param callable(int, bool): void $assertion Receives the timeout in milliseconds and the negation flag. */
+    protected function assertWithNativeWait(string $matcher, ?int $timeoutMs, callable $assertion): void
+    {
+        $negated = $this->negated;
+        $this->negated = false;
         if (null !== $this->tracing) {
-            $this->tracing->group(sprintf('expect(%s).%s', $this->subjectName(), $matcher));
+            $this->tracing->group(sprintf('expect(%s).%s%s', $this->subjectName(), $negated ? 'not.' : '', $matcher));
         }
 
         try {
-            $assertion($timeoutMs ?? $this->timeoutMs);
+            $assertion($timeoutMs ?? $this->timeoutMs, $negated);
         } finally {
             if (null !== $this->tracing) {
                 $this->tracing->groupEnd();

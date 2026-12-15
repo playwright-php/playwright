@@ -113,6 +113,24 @@ expect($items)->toHaveText(['Cart', new Regex('/^\d+ items$/')]);
 
 These assertions are available when you pass a `Page` object to `expect()`.
 
-* **`toHaveURL(string|\Stringable|Regex $url)`**: Compare the full URL with a string or a stringable object, or match it against a pattern.
+```php
+use Playwright\PlaywrightFactory;
+use function Playwright\Testing\expect;
+
+$client = PlaywrightFactory::create();
+try {
+    $browser = $client->chromium()->launch();
+    $context = $browser->newContext(['baseURL' => 'https://shop.example/store/']);
+    $page = $context->newPage();
+    $page->goto('./orders/42');
+
+    expect($page)->toHaveURL('./orders/42');
+    expect($page)->toHaveURL('/store/orders/42');
+} finally {
+    $client->close();
+}
+```
+
+* **`toHaveURL(string|\Stringable|Regex $url)`**: Playwright resolves relative strings against the browser context's `baseURL` when configured. Patterns match the full URL.
 * **`toHaveTitle(string $title)`**: Asserts the page's title is a match.
 * **`toHaveScreenshot(string $name, ?ToHaveScreenshotOptions $options = null)`**: Compares a stable screenshot of the page with a baseline image. See [Visual Regression](visual-regression.md).

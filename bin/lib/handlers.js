@@ -462,6 +462,7 @@ class PageHandler extends BaseHandler {
       setContent: () => page.setContent(command.html, command.options),
       querySelector: () => this.querySelector(page, command),
       url: () => this.createValueResult(page.url()),
+      expectURL: () => this.expectURL(page, command),
       title: () => PromiseUtils.wrapValue(page.title()),
       setViewportSize: () => page.setViewportSize(command.size),
       viewportSize: () => this.createValueResult(page.viewportSize()),
@@ -497,6 +498,20 @@ class PageHandler extends BaseHandler {
     });
 
     return await ErrorHandler.safeExecute(() => this.executeWithRegistry(registry, method), { method, pageId: command.pageId });
+  }
+
+  async expectURL(page, command) {
+    const { expect } = require('playwright/test');
+    const expected = Array.isArray(command.expected) ? new RegExp(...command.expected) : command.expected;
+    const assertion = expect(page);
+    try {
+      await (command.negated ? assertion.not : assertion).toHaveURL(expected, command.options);
+      return this.createValueResult(true);
+    } catch (error) {
+      const actual = error.matcherResult?.actual;
+      if (typeof actual !== 'string') throw error;
+      return this.createValueResult(actual);
+    }
   }
 
   async closePage(pageId) {

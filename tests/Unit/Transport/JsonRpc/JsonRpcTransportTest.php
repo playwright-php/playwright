@@ -528,6 +528,7 @@ final class JsonRpcTransportTest extends TestCase
     public static function nativeOperationTimeouts(): iterable
     {
         yield 'selector wait' => ['page.waitForSelector', 35000, 40000.0];
+        yield 'long page URL assertion' => ['page.expectURL', 35000, 40000.0];
         yield 'long page screenshot assertion' => ['page.expectScreenshot', 35000, 40000.0];
         yield 'unlimited page screenshot assertion' => ['page.expectScreenshot', 0, 0.0];
         yield 'long locator screenshot assertion' => ['locator.expectScreenshot', 35000, 40000.0];

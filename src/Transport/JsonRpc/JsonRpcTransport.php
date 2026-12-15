@@ -96,6 +96,7 @@ final class JsonRpcTransport implements TransportInterface
         'page.ariaSnapshot',
         'page.dragAndDrop',
         'page.expectScreenshot',
+        'page.expectURL',
         'page.goBack',
         'page.goForward',
         'page.goto',

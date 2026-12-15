@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace Playwright\Assertions;
 
+use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\Internal\AbstractAssertions;
 use Playwright\Assertions\Internal\AriaSnapshot;
 use Playwright\Assertions\Internal\ScreenshotExpectation;
@@ -80,6 +81,19 @@ final class PageAssertions extends AbstractAssertions implements PageAssertionsI
     public function toHaveURL(string|\Stringable|Regex $expected, ?AssertionOptions $options = null): self
     {
         $value = $expected instanceof Regex ? self::regexParts($expected) : (string) $expected;
+        $page = $this->page;
+        if ($page instanceof Page) {
+            $this->assertWithNativeWait('toHaveURL', $options?->timeoutMs, static function (int $timeoutMs, bool $negated) use ($page, $value, $expected, $options): void {
+                $actual = $page->expectURL($value, $negated, $timeoutMs);
+                if (true !== $actual) {
+                    $message = $negated ? 'Expected page URL not to match.' : 'Expected page URL to match.';
+                    throw new AssertionException($options->message ?? $message, $actual, $expected instanceof Regex ? $expected : $value);
+                }
+            });
+
+            return $this;
+        }
+
         $this->assertCondition(
             fn (): bool => is_string($value)
                 ? $this->page->url() === $value
