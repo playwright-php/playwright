@@ -14,6 +14,7 @@
 - `--no-shell` and `--only-shell` installer options choose between full Chromium and Chromium headless shell (#203)
 - `BrowserBuilder::launch()` accepts `LaunchOptions` or an array of Playwright launch options (#204)
 - `PlaywrightConfig::$contextOptions` and `PlaywrightConfigBuilder::withContextOptions()` set defaults for the initial context and each `newContext()` call (#252)
+- `AssertionException::$timedOut` is `true` when `toHaveScreenshot()` fails because the page did not settle in time (#255)
 
 ### Changed
 - `ScreenshotHelper::cleanupOldScreenshots()` and `getDirectoryInfo()` include `.jpeg`, `.jpg` and `.webp` files along with `.png`; cleanup now deletes old files of these formats (#208)

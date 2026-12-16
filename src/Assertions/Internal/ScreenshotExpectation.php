@@ -89,13 +89,13 @@ final class ScreenshotExpectation
 
         $artifacts = $this->writeArtifacts($path, $expected, $result);
 
-        throw new AssertionException($this->failureMessage($options, $result, $path, $artifacts), actual: $artifacts['actual'] ?? null, expected: $path);
+        throw new AssertionException($this->failureMessage($options, $result, $path, $artifacts), actual: $artifacts['actual'] ?? null, expected: $path, timedOut: $result->timedOut);
     }
 
     private function record(string $path, string $mode, bool $missing, ScreenshotComparison $result, ToHaveScreenshotOptions $options): void
     {
         if (null === $result->actual || !$result->matches()) {
-            throw new AssertionException($options->message ?? sprintf('Failed to take a stable screenshot of the %s: %s', $this->subject, $result->errorMessage ?? 'no screenshot returned'));
+            throw new AssertionException($options->message ?? sprintf('Failed to take a stable screenshot of the %s: %s', $this->subject, $result->errorMessage ?? 'no screenshot returned'), timedOut: $result->timedOut);
         }
 
         if ($missing && 'none' === $mode) {
