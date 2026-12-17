@@ -3,6 +3,23 @@ const { logger, ErrorHandler, CommandRegistry, BaseHandler, PromiseUtils, FrameU
 const { globalCoordinator } = require('./coordination');
 const { PopupCoordinator } = require('./popup-coordinator');
 
+// A pattern travels as [source, flags]. A list of expectations is marked
+// explicitly so two literal strings cannot be mistaken for a pattern.
+async function expectValue(subject, matcher, command) {
+  const { expect } = require('playwright/test');
+  const decode = value => Array.isArray(value) ? new RegExp(...value) : value;
+  const expected = command.list ? command.expected.map(decode) : decode(command.expected);
+  const assertion = expect(subject);
+  try {
+    await (command.negated ? assertion.not : assertion)[matcher](expected, command.options);
+    return { value: true };
+  } catch (error) {
+    const actual = error.matcherResult?.actual;
+    if (typeof actual !== 'string' && !Array.isArray(actual)) throw error;
+    return { value: actual };
+  }
+}
+
 // Runs Playwright's own toHaveScreenshot machinery: the loop until two
 // consecutive screenshots match, masking, and the pixelmatch or ssim-cie94
 // comparison. page._expectScreenshot() is private API, covered by the
@@ -462,6 +479,7 @@ class PageHandler extends BaseHandler {
       setContent: () => page.setContent(command.html, command.options),
       querySelector: () => this.querySelector(page, command),
       url: () => this.createValueResult(page.url()),
+      expectURL: () => expectValue(page, 'toHaveURL', command),
       title: () => PromiseUtils.wrapValue(page.title()),
       setViewportSize: () => page.setViewportSize(command.size),
       viewportSize: () => this.createValueResult(page.viewportSize()),
@@ -913,6 +931,7 @@ class LocatorHandler extends BaseHandler {
       }, locator.toString())),
       allTextContents: () => PromiseUtils.wrapValue(locator.allTextContents()),
       allInnerTexts: () => PromiseUtils.wrapValue(locator.allInnerTexts()),
+      expectText: () => expectValue(locator, 'toHaveText', command),
       textContent: () => PromiseUtils.wrapValue(locator.textContent(command.options)),
       innerText: () => PromiseUtils.wrapValue(locator.innerText()),
       innerHTML: () => PromiseUtils.wrapValue(locator.innerHTML()),

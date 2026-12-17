@@ -16,6 +16,7 @@ namespace Playwright\Assertions\Internal;
 
 use Playwright\Assertions\AssertionOptions;
 use Playwright\Assertions\Failure\AssertionException;
+use Playwright\Regex;
 use Playwright\Tracing\TracingInterface;
 
 abstract class AbstractAssertions
@@ -26,6 +27,15 @@ abstract class AbstractAssertions
 
     public function __construct(private readonly ?TracingInterface $tracing = null)
     {
+    }
+
+    /** @return array{string, string} Source and flags for JavaScript's RegExp constructor. */
+    protected static function regexParts(Regex $regex): array
+    {
+        $end = strrpos($regex->pattern, '/');
+        \assert(false !== $end);
+
+        return [substr($regex->pattern, 1, $end - 1), substr($regex->pattern, $end + 1)];
     }
 
     protected function negate(): void
@@ -91,12 +101,20 @@ abstract class AbstractAssertions
             throw new \LogicException(sprintf('%s() cannot be negated.', $matcher));
         }
 
+        $this->assertWithNativeWait($matcher, $timeoutMs, static fn (int $timeout) => $assertion($timeout));
+    }
+
+    /** @param callable(int, bool): void $assertion Receives the timeout in milliseconds and the negation flag. */
+    protected function assertWithNativeWait(string $matcher, ?int $timeoutMs, callable $assertion): void
+    {
+        $negated = $this->negated;
+        $this->negated = false;
         if (null !== $this->tracing) {
-            $this->tracing->group(sprintf('expect(%s).%s', $this->subjectName(), $matcher));
+            $this->tracing->group(sprintf('expect(%s).%s%s', $this->subjectName(), $negated ? 'not.' : '', $matcher));
         }
 
         try {
-            $assertion($timeoutMs ?? $this->timeoutMs);
+            $assertion($timeoutMs ?? $this->timeoutMs, $negated);
         } finally {
             if (null !== $this->tracing) {
                 $this->tracing->groupEnd();
@@ -157,7 +175,7 @@ abstract class AbstractAssertions
      * Appends Playwright's error to the failure message, without the terminal
      * colors Playwright puts in its call log.
      */
-    private static function describe(string $message, \Throwable $error): string
+    protected static function describe(string $message, \Throwable $error): string
     {
         $detail = trim((string) preg_replace('/\e\[[0-9;]*m/', '', $error->getMessage()));
 

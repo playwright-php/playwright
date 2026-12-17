@@ -22,6 +22,7 @@ use Playwright\Assertions\PageAssertionsInterface;
 use Playwright\Exception\RuntimeException;
 use Playwright\Locator\LocatorInterface;
 use Playwright\Page\PageInterface;
+use Playwright\Regex;
 use Playwright\Tracing\TracingInterface;
 
 final class Expect implements ExpectInterface
@@ -93,7 +94,8 @@ final class Expect implements ExpectInterface
         $this->locator(__FUNCTION__)->toBeHidden();
     }
 
-    public function toHaveText(string $text): void
+    /** @param string|Regex|array<string|Regex> $text */
+    public function toHaveText(string|Regex|array $text): void
     {
         $this->locator(__FUNCTION__)->toHaveText($text);
     }
@@ -176,7 +178,7 @@ final class Expect implements ExpectInterface
         $this->page(__FUNCTION__)->toHaveTitle($title);
     }
 
-    public function toHaveURL(string $url): void
+    public function toHaveURL(string|\Stringable|Regex $url): void
     {
         $this->page(__FUNCTION__)->toHaveURL($url);
     }

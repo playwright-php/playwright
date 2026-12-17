@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Assertions;
 
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
+use Playwright\Regex;
 
 interface PageAssertionsInterface
 {
@@ -22,7 +23,7 @@ interface PageAssertionsInterface
     public function toHaveTitle(string|\Stringable $expected, ?AssertionOptions $options = null): self;
 
     /** @return $this */
-    public function toHaveURL(string|\Stringable $expected, ?AssertionOptions $options = null): self;
+    public function toHaveURL(string|\Stringable|Regex $expected, ?AssertionOptions $options = null): self;
 
     /**
      * Asserts the ARIA snapshot of the page body equals the expectation.

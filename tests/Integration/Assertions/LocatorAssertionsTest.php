@@ -74,6 +74,71 @@ final class LocatorAssertionsTest extends TestCase
     }
 
     #[Test]
+    public function itTestsPatternsAgainstRawTextAndKeepsTheObservedValueOnFailure(): void
+    {
+        $this->page->setContent("<p>Hello\n  world<span hidden>!</span></p>");
+        $text = Expect::locator($this->page->locator('p'))->withTimeout(0);
+        $text->toHaveText(new \Playwright\Regex('/^hello\s+world!$/i'));
+        $text->toHaveText(new \Playwright\Regex('/^Hello world$/'), new AssertionOptions(useInnerText: true));
+        $text->not()->toHaveText(new \Playwright\Regex('/world/y'));
+
+        $pattern = new \Playwright\Regex('/^Hello world!$/');
+        try {
+            $text->toHaveText($pattern);
+            $this->fail('Regex must preserve whitespace.');
+        } catch (AssertionException $error) {
+            $this->assertSame($pattern, $error->expected);
+            $this->assertSame("Hello\n  world!", $error->actual);
+        }
+    }
+
+    #[Test]
+    public function itDoesNotNegateAMissingTextTarget(): void
+    {
+        $this->expectException(AssertionException::class);
+        Expect::locator($this->page->locator('#missing'))->withTimeout(50)->not()->toHaveText(new \Playwright\Regex('/Paid/'));
+    }
+
+    #[Test]
+    public function itMatchesShadowTextAndHonorsExplicitCaseOptions(): void
+    {
+        $this->page->setContent('<div id="host"></div>');
+        $this->page->evaluate('() => document.querySelector("#host").attachShadow({mode: "open"}).innerHTML = "<span>Paid</span>"');
+        $text = Expect::locator($this->page->locator('#host'))->withTimeout(0);
+        $text->toHaveText(new \Playwright\Regex('/Paid/'));
+        $text->toHaveText(new \Playwright\Regex('/paid/'), new AssertionOptions(ignoreCase: true));
+        $text->not()->toHaveText(new \Playwright\Regex('/paid/i'), new AssertionOptions(ignoreCase: false));
+        $this->addToAssertionCount(3);
+    }
+
+    #[Test]
+    public function itWaitsForTextOnADecoratedLocator(): void
+    {
+        $this->page->setContent('<p>Pending</p>');
+        $decorated = new class($this->page->locator('p')) extends \Playwright\Locator\LocatorDecorator {};
+        $this->page->evaluate('() => { setTimeout(() => document.querySelector("p").textContent = "Paid", 50); }');
+        Expect::locator($decorated)->withTimeout(2000)->toHaveText(new \Playwright\Regex('/Paid/'));
+        $this->assertSame('Paid', $decorated->textContent());
+    }
+
+    #[Test]
+    public function itMatchesMixedListsInOrderWithExactCardinality(): void
+    {
+        $this->page->setContent('<li>  First   item  </li><li>Two</li>');
+        $items = Expect::locator($this->page->locator('li'))->withTimeout(0);
+        $pattern = new \Playwright\Regex('/^two$/i');
+        $items->toHaveText(['First item', $pattern]);
+        $items->not()->toHaveText([$pattern, 'First item']);
+        $items->not()->toHaveText(['Wrong', $pattern]);
+        $items->not()->toHaveText([new \Playwright\Regex('/First/')]);
+        $items->not()->toHaveText(['First item', $pattern, new \Playwright\Regex('/.*/')]);
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage('strict mode violation');
+        $items->toHaveText(new \Playwright\Regex('/First/'));
+    }
+
+    #[Test]
     public function itReportsALocatorThatResolvesToSeveralElements(): void
     {
         $this->page->setContent('<div class="breadcrumbs">Administration</div><h1>Administration</h1>');

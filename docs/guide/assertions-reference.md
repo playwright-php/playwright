@@ -71,7 +71,7 @@ These assertions are available when you pass a `Locator` to `expect()`.
 * **`toBeEmpty()`**: Checks that an input or textarea has an empty value. For other elements, checks that the text content is empty after trimming whitespace. Both `toBeEmpty()` and `not()->toBeEmpty()` wait for the element to exist. A direct `$locator->isEmpty()` call checks once and throws if the locator matches zero or multiple elements.
 * **`toBeFocused()`**: Asserts the element is focused.
 * **`toHaveFocus()`**: Alias for `toBeFocused()`.
-* **`toHaveText(string $text)`**: Asserts the element's whole text matches, as in Playwright. Whitespace is normalized on both sides: the ends are trimmed and each run of spaces, tabs and line breaks counts as one space.
+* **`toHaveText(string|Regex|array $text)`**: Strings match the whole text with whitespace normalized. Patterns match the original text. An array matches one entry per element, in order.
 * **`toContainText(string $text)`**: Asserts the element's text contains the given text, with the same whitespace normalization. Use it for a partial match.
 * **`toHaveExactText(string $text)`**: Asserts the element's text is exactly the given string, whitespace included.
 * **`toHaveValue(string $value)`**: Asserts an input element has a specific value.
@@ -93,13 +93,49 @@ expect($heading)->toHaveText('Order confirmed');
 expect($heading)->toContainText('Order');
 ```
 
+Use `Playwright\Regex` for a JavaScript regular expression. A string such as
+`/Paid/` is literal. In a list, each entry can be a string or a pattern.
+Playwright locators and their decorators use the native matcher. A negated
+single-element check still waits for the element to exist. An explicit
+`AssertionOptions::$ignoreCase` overrides the pattern’s `i` flag for native
+text and URL checks.
+
+```php
+use Playwright\Regex;
+use function Playwright\Testing\expect;
+
+$status = $this->page->getByRole('status');
+expect($status)->toHaveText(new Regex('/^Order\s+#\d+$/'));
+
+$items = $this->page->getByRole('listitem');
+expect($items)->toHaveText(['Cart', new Regex('/^\d+ items$/')]);
+```
+
 -----
 
 ## Page Assertions
 
 These assertions are available when you pass a `Page` object to `expect()`.
 
-* **`toHaveURL(string $url)`**: Asserts the page's current URL is a match.
+```php
+use Playwright\PlaywrightFactory;
+use function Playwright\Testing\expect;
+
+$client = PlaywrightFactory::create();
+try {
+    $browser = $client->chromium()->launch();
+    $context = $browser->newContext(['baseURL' => 'https://shop.example/store/']);
+    $page = $context->newPage();
+    $page->goto('./orders/42');
+
+    expect($page)->toHaveURL('./orders/42');
+    expect($page)->toHaveURL('/store/orders/42');
+} finally {
+    $client->close();
+}
+```
+
+* **`toHaveURL(string|\Stringable|Regex $url)`**: Playwright resolves relative strings against the browser context's `baseURL` when configured. Patterns match the full URL.
 * **`toHaveTitle(string $title)`**: Asserts the page's title is a match.
 * **`toHaveScreenshot(string $name, ?ToHaveScreenshotOptions $options = null)`**: Compares a stable screenshot of the page with a baseline image. See [Visual Regression](visual-regression.md).
 

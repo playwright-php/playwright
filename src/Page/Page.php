@@ -1017,6 +1017,27 @@ final class Page implements PageInterface, EventDispatcherInterface
         return $url;
     }
 
+    /**
+     * @internal returns true on success or the URL observed by Playwright
+     *
+     * @param string|array{string, string} $expected
+     */
+    public function expectURL(string|array $expected, bool $negated, int $timeout, ?bool $ignoreCase = null): true|string
+    {
+        $response = $this->sendCommand('expectURL', [
+            'expected' => $expected,
+            'negated' => $negated,
+            // PHP uses zero for one attempt. Playwright uses zero for no deadline.
+            'options' => array_filter(['timeout' => max(1, $timeout), 'ignoreCase' => $ignoreCase], static fn ($value) => null !== $value),
+        ]);
+        $value = $response['value'] ?? null;
+        if (true !== $value && !is_string($value)) {
+            throw new ProtocolErrorException('Invalid URL assertion response from transport', 0);
+        }
+
+        return $value;
+    }
+
     public function title(): string
     {
         $response = $this->sendCommand('title');

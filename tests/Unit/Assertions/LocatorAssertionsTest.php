@@ -16,6 +16,7 @@ namespace Playwright\Tests\Unit\Assertions;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Playwright\Assertions\AssertionOptions;
 use Playwright\Assertions\Failure\AssertionException;
@@ -26,6 +27,7 @@ use Playwright\Exception\PlaywrightException;
 use Playwright\Locator\Locator;
 use Playwright\Locator\LocatorDecorator;
 use Playwright\Locator\LocatorInterface;
+use Playwright\Regex;
 use Playwright\Tracing\TracingInterface;
 use Playwright\Transport\TransportInterface;
 
@@ -178,6 +180,36 @@ final class LocatorAssertionsTest extends TestCase
         $locator->expects($this->once())->method('textContent')->willReturn('Exact text');
 
         $this->assertInstanceOf(LocatorAssertions::class, (new LocatorAssertions($locator))->toHaveText('Exact text'));
+    }
+
+    public function testToHaveTextRejectsInvalidListEntries(): void
+    {
+        $locator = $this->createStub(LocatorInterface::class);
+        $this->expectException(\InvalidArgumentException::class);
+        (new LocatorAssertions($locator))->toHaveText(['First', 2]);
+    }
+
+    #[TestWith([null])]
+    #[TestWith([['matches' => true, 'texts' => [null, 'Cart']]])]
+    public function testInvalidPatternResultCannotPassANegatedAssertion(mixed $result): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->expects($this->once())->method('evaluateAll')->willReturn($result);
+        $this->expectException(AssertionException::class);
+        (new LocatorAssertions($locator))->withTimeout(0)->not()->toHaveText(new Regex('/items/'));
+    }
+
+    public function testCustomLocatorPreservesMixedTextExpectations(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->expects($this->exactly(2))->method('evaluateAll')->willReturn(
+            ['matches' => true, 'texts' => ['First   item', 'Paid']],
+            ['matches' => false, 'texts' => ['First item', 'Pending']],
+        );
+        $assertions = (new LocatorAssertions($locator))->withTimeout(0);
+        $expected = ['First item', new Regex('/Paid/')];
+        $assertions->toHaveText($expected);
+        $assertions->not()->toHaveText($expected);
     }
 
     public function testToHaveTextSupportsMultipleInnerTexts(): void

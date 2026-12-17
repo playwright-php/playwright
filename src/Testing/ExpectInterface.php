@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Testing;
 
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
+use Playwright\Regex;
 
 interface ExpectInterface
 {
@@ -25,10 +26,12 @@ interface ExpectInterface
     public function toBeHidden(): void;
 
     /**
-     * The element's whole text matches, whitespace normalized: use
-     * toContainText() for a partial match.
+     * Strings match the whole normalized text. Regex patterns match the raw text.
+     * An array matches the same number of elements in order.
+     *
+     * @param string|Regex|array<string|Regex> $text
      */
-    public function toHaveText(string $text): void;
+    public function toHaveText(string|Regex|array $text): void;
 
     /**
      * The element's text contains the given text, whitespace normalized.
@@ -75,7 +78,7 @@ interface ExpectInterface
 
     public function toHaveTitle(string $title): void;
 
-    public function toHaveURL(string $url): void;
+    public function toHaveURL(string|\Stringable|Regex $url): void;
 
     /**
      * Compares a stable screenshot with a baseline image.

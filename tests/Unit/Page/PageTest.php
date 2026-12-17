@@ -507,6 +507,26 @@ class PageTest extends TestCase
         $this->assertSame($url, $result);
     }
 
+    public function testUrlAssertionUsesABoundedTimeoutForASingleAttempt(): void
+    {
+        $this->transport->expects($this->once())->method('send')->with([
+            'expected' => '/orders',
+            'negated' => true,
+            'options' => ['timeout' => 1],
+            'action' => 'page.expectURL',
+            'pageId' => 'page-id',
+        ])->willReturn(['value' => 'https://shop.example/orders']);
+
+        $this->assertSame('https://shop.example/orders', $this->page->expectURL('/orders', true, 0));
+    }
+
+    public function testUrlAssertionRejectsInvalidResponses(): void
+    {
+        $this->transport->method('send')->willReturn(['value' => false]);
+        $this->expectException(ProtocolErrorException::class);
+        $this->page->expectURL('/orders', false, 500);
+    }
+
     public function testContentSendsCommandAndReturnsString(): void
     {
         $content = '<html></html>';
