@@ -76,7 +76,7 @@ $context->close();
 - [Quick Start Guide](docs/guide.md)
 - [Check a download](docs/guide/downloads.md)
 - [Observe DOM events during an action](docs/guide/advanced-recipes.md#observing-dom-events)
-- [Upgrade from 1.6 to 1.7](UPGRADE-1.6.md)
+- [Upgrade from 1.6 to 1.7](UPGRADE-1.7.md)
 - [Playwright Inspector](docs/inspector.md)
 - [Contributing: Testing](docs/contributing/testing.md)
 

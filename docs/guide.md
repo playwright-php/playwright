@@ -8,4 +8,4 @@
 - [Assertions Reference](./guide/assertions-reference.md)
 - [Downloads](./guide/downloads.md)
 - [Advanced Recipes](./guide/advanced-recipes.md)
-- [Upgrading from 1.6 to 1.7](../UPGRADE-1.6.md)
+- [Upgrading from 1.6 to 1.7](../UPGRADE-1.7.md)
