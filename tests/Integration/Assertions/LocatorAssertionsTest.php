@@ -21,6 +21,7 @@ use Playwright\Assertions\AssertionOptions;
 use Playwright\Assertions\Expect;
 use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\LocatorAssertions;
+use Playwright\Locator\LocatorDecorator;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 use Playwright\Tests\Support\RouteServerTestTrait;
 
@@ -159,6 +160,121 @@ final class LocatorAssertionsTest extends TestCase
         Expect::locator($this->page->locator('#aria-label-name'))->toHaveAccessibleDescription('');
 
         $this->assertTrue(true);
+    }
+
+    #[Test]
+    public function itReadsDescriptionReferencesInOrderAndSkipsHiddenDescendants(): void
+    {
+        $this->page->setContent(<<<'HTML'
+            <style>.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }</style>
+            <input id="note" aria-describedby="hint hint counter">
+            <span id="counter"><span aria-hidden="true">39 / 40</span><span class="sr-only">39 av 40 tegn</span></span>
+            <span id="hint">One line.</span>
+            HTML);
+
+        $note = Expect::locator($this->page->locator('#note'));
+        $once = new AssertionOptions(timeoutMs: 0);
+        $note->toHaveAccessibleDescription('One line. 39 av 40 tegn', $once);
+        $note->not()->toHaveAccessibleDescription('One line. 39 / 4039 av 40 tegn', $once);
+
+        $this->expectException(AssertionException::class);
+        $note->not()->toHaveAccessibleDescription('ONE LINE. 39 av 40 tegn', new AssertionOptions(timeoutMs: 0, ignoreCase: true));
+    }
+
+    #[Test]
+    public function itChecksTheSameDescriptionThroughNestedLocatorDecorators(): void
+    {
+        $this->page->setContent(<<<'HTML'
+            <input aria-describedby="hint">
+            <span id="hint">One line.<br><span aria-hidden="true">39 / 40</span>39 of 40 characters</span>
+            HTML);
+
+        $input = $this->page->locator('input');
+        $field = new class($input) extends LocatorDecorator {};
+        $wrapped = new class($field) extends LocatorDecorator {};
+        $once = new AssertionOptions(timeoutMs: 0);
+        foreach ([$input, $wrapped] as $locator) {
+            Expect::locator($locator)->toHaveAccessibleDescription('One line. 39 of 40 characters', $once);
+        }
+
+        $this->expectException(AssertionException::class);
+        Expect::locator($wrapped)->not()->toHaveAccessibleDescription('One line. 39 of 40 characters', $once);
+    }
+
+    #[Test]
+    public function itKeepsDirectlyReferencedHiddenDescriptionsAheadOfInlineText(): void
+    {
+        $this->page->setContent(<<<'HTML'
+            <input id="ref" aria-describedby="direct" aria-description="Inline" title="Title">
+            <span id="direct" hidden>Direct <span hidden>child</span></span>
+            <input id="mixed" aria-describedby="mixed-ref">
+            <span id="mixed-ref">Visible <span style="display:none">hidden</span><span hidden>hidden</span><span style="visibility:hidden">hidden</span><span> end</span></span>
+            <input id="missing" aria-describedby="absent" aria-description="Inline">
+            <input id="hidden-ref" aria-describedby="hidden"><span id="hidden" aria-hidden="true">Direct <span aria-hidden="true">child</span></span>
+            <input id="inherited-ref" aria-describedby="inherited">
+            <div aria-hidden="true"><span id="inherited">Parent <span aria-hidden="true">child</span></span></div>
+            HTML);
+
+        $once = new AssertionOptions(timeoutMs: 0);
+        Expect::locator($this->page->locator('#ref'))->toHaveAccessibleDescription('Direct child', $once);
+        Expect::locator($this->page->locator('#hidden-ref'))->toHaveAccessibleDescription('Direct child', $once);
+        Expect::locator($this->page->locator('#inherited-ref'))->toHaveAccessibleDescription('Parent child', $once);
+        Expect::locator($this->page->locator('#mixed'))->toHaveAccessibleDescription('Visible end', $once);
+        Expect::locator($this->page->locator('#missing'))->toHaveAccessibleDescription('', $once);
+
+        $this->assertTrue(true);
+    }
+
+    #[Test]
+    public function itReportsTheDescriptionComputedByPlaywright(): void
+    {
+        $this->page->setContent(<<<'HTML'
+            <input aria-describedby="hint">
+            <div id="hint">A<br>B<div>C</div><span aria-label="D">Ignored</span></div>
+            HTML);
+
+        $field = Expect::locator($this->page->locator('input'));
+        $once = new AssertionOptions(timeoutMs: 0);
+        $field->toHaveAccessibleDescription('A B C D', $once);
+        try {
+            $field->toHaveAccessibleDescription('ABCIgnored', $once);
+            $this->fail('The description differs from textContent.');
+        } catch (AssertionException $error) {
+            $this->assertSame('A B C D', $error->actual);
+            $this->assertSame('ABCIgnored', $error->expected);
+            $this->assertStringContainsString('A B C D', $error->getMessage());
+        }
+    }
+
+    #[Test]
+    public function itRetriesUntilTheDescriptionChanges(): void
+    {
+        $this->page->setContent(<<<'HTML'
+            <input aria-description="Waiting">
+            <script>setTimeout(() => document.querySelector('input').setAttribute('aria-description', 'Ready'), 100)</script>
+            HTML);
+
+        $field = Expect::locator($this->page->locator('input'));
+        $field->toHaveAccessibleDescription('Ready', new AssertionOptions(timeoutMs: 2000, intervalMs: 25));
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage('Custom failure');
+        $field->toHaveAccessibleDescription('Waiting', new AssertionOptions(timeoutMs: 0, message: 'Custom failure'));
+    }
+
+    #[Test]
+    public function itDoesNotNegateAMissingDescriptionTarget(): void
+    {
+        $this->expectException(AssertionException::class);
+        Expect::locator($this->page->locator('#missing'))->not()->toHaveAccessibleDescription('Hint', new AssertionOptions(timeoutMs: 0));
+    }
+
+    #[Test]
+    public function itRejectsAnAmbiguousDescriptionTarget(): void
+    {
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage('strict mode violation');
+        Expect::locator($this->page->locator('input'))->not()->toHaveAccessibleDescription('Hint', new AssertionOptions(timeoutMs: 0));
     }
 
     #[Test]

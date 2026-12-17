@@ -102,3 +102,26 @@ These assertions are available when you pass a `Page` object to `expect()`.
 * **`toHaveURL(string $url)`**: Asserts the page's current URL is a match.
 * **`toHaveTitle(string $title)`**: Asserts the page's title is a match.
 * **`toHaveScreenshot(string $name, ?ToHaveScreenshotOptions $options = null)`**: Compares a stable screenshot of the page with a baseline image. See [Visual Regression](visual-regression.md).
+
+## Accessible descriptions
+
+Use `Playwright\Assertions\Expect::locator()` to check the description of a form field.
+
+```php
+use Playwright\Assertions\Expect;
+
+$this->page->setContent(<<<'HTML'
+    <input id="note" aria-describedby="hint">
+    <span id="hint">One line. <span aria-hidden="true">39/40</span>39 of 40 characters</span>
+    HTML);
+
+$note = $this->page->locator('#note');
+Expect::locator($note)->toHaveAccessibleDescription('One line. 39 of 40 characters');
+```
+
+The matcher reads `aria-describedby` references in ID order. A hidden reference
+contributes its text. Inside a visible reference, hidden descendants are skipped.
+Without `aria-describedby`, the matcher checks `aria-description`, then `title`.
+Native and decorated Playwright locators use the Playwright JS matcher. If the description
+differs, the failure reports the text Playwright observed. Third-party
+implementations of `LocatorInterface` retain the attribute and text comparison.

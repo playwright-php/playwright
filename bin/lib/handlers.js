@@ -922,6 +922,7 @@ class LocatorHandler extends BaseHandler {
       selectOption: () => PromiseUtils.wrapValues(locator.selectOption(command.values, command.options)),
       screenshot: () => PromiseUtils.wrapBinary(locator.screenshot(screenshotOptions(page, command.options))),
       expectScreenshot: () => expectScreenshot(page, locator, command),
+      checkAccessibleDescription: () => this.checkAccessibleDescription(locator, command),
       evaluate: () => this.evaluateLocator(locator, command),
       evaluateHandle: () => this.evaluateHandle(locator, command),
       waitForFunction: () => this.waitForFunction(locator, command),
@@ -957,6 +958,22 @@ class LocatorHandler extends BaseHandler {
   async normalize(locator) {
     const normalized = await locator.normalize();
     return this.createValueResult(normalized._selector);
+  }
+
+  async checkAccessibleDescription(locator, command) {
+    // PHP owns the polling interval and deadline. Playwright always attempts the
+    // first check, even at its shortest timeout. Zero would disable the deadline.
+    const { expect } = require('playwright/test');
+    try {
+      await expect(locator).toHaveAccessibleDescription(command.expected, {
+        ignoreCase: command.ignoreCase, timeout: 1,
+      });
+      return this.createValueResult(true);
+    } catch (error) {
+      const actual = error.matcherResult?.actual;
+      if (typeof actual !== 'string') throw error;
+      return this.createValueResult(actual);
+    }
   }
 
   async evaluateLocator(locator, command) {

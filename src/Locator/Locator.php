@@ -235,6 +235,23 @@ final class Locator implements \Stringable, LocatorInterface
     }
 
     /**
+     * @internal returns true on a match or the description Playwright observed
+     */
+    public function checkAccessibleDescription(string $expected, bool $ignoreCase): true|string
+    {
+        $response = $this->sendCommand('locator.checkAccessibleDescription', [
+            'expected' => $expected,
+            'ignoreCase' => $ignoreCase,
+        ]);
+        $value = $response['value'] ?? null;
+        if (true !== $value && !is_string($value)) {
+            throw new ProtocolErrorException('Invalid accessible description response', 0);
+        }
+
+        return $value;
+    }
+
+    /**
      * Takes screenshots until two consecutive ones match, then compares the
      * last one with $expected. Without $expected, returns the stable screenshot.
      *
