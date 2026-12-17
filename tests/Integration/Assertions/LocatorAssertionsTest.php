@@ -115,7 +115,7 @@ final class LocatorAssertionsTest extends TestCase
     public function itWaitsForTextOnADecoratedLocator(): void
     {
         $this->page->setContent('<p>Pending</p>');
-        $decorated = new class($this->page->locator('p')) extends \Playwright\Locator\LocatorDecorator {};
+        $decorated = new class($this->page->locator('p')) extends LocatorDecorator {};
         $this->page->evaluate('() => { setTimeout(() => document.querySelector("p").textContent = "Paid", 50); }');
         Expect::locator($decorated)->withTimeout(2000)->toHaveText(new \Playwright\Regex('/Paid/'));
         $this->assertSame('Paid', $decorated->textContent());
