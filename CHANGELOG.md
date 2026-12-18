@@ -2,48 +2,41 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-18
+
 ### Added
-- `AbstractExpectDecorator` and `Poll` support custom assertions
-- `LocatorDecorator` delegates native locator operations for domain-specific locators
-- WebP screenshots through `type: 'webp'` in `ScreenshotOptions` and `LocatorScreenshotOptions` (#206)
-- `ScreenshotOptions::$style` applies CSS while a page screenshot is taken, like `LocatorScreenshotOptions::$style` (#210)
-- `Page::screenshotAuto()` accepts `ScreenshotOptions`, like `Page::screenshot()` (#210)
-- `PageEventHandlerInterface::onDownload()` receives each `Download` a page starts (#211)
-- `PageInterface::waitForDownload()` runs an action and returns the `Download` it starts, with `path()`, `saveAs()`, `failure()`, `cancel()`, `delete()` and `createReadStream()` working end to end (#211)
-- `DomEvents::during()` records DOM event details and propagation during an action (#251)
-- `--no-shell` and `--only-shell` installer options choose between full Chromium and Chromium headless shell (#203)
-- `BrowserBuilder::launch()` accepts `LaunchOptions` or an array of Playwright launch options (#204)
-- `PlaywrightConfig::$contextOptions` and `PlaywrightConfigBuilder::withContextOptions()` set defaults for the initial context and each `newContext()` call (#252)
+
+- Wait for a download with `$page->waitForDownload($action)`, save it with `saveAs()` or observe every download with `$page->events()->onDownload()` (#211).
+- Set defaults for browser contexts with `PlaywrightConfig::$contextOptions` or `PlaywrightConfigBuilder::withContextOptions()` (#252).
+- Match text and URLs with `Regex`, mix strings and patterns in ordered `toHaveText()` lists and resolve relative URLs against `baseURL` in `toHaveURL()` (#254).
+- Record DOM events, their details and propagation during an action with `DomEvents::during()` (#251).
+- Build custom locators and assertions with `LocatorDecorator`, `AbstractExpectDecorator` and `Poll` (#250).
+- Pass a `LaunchOptions` object or an array to `BrowserBuilder::launch()` (#204).
+- Capture WebP screenshots, apply temporary CSS with `ScreenshotOptions::$style` and pass options to `Page::screenshotAuto()` (#206, #210).
+- Install only Chromium headless shell with `--only-shell` or skip it with `--no-shell` (#203).
 
 ### Changed
-- **BC break** Custom assertion implementations must accept `string|Regex|array` in `toHaveText()` and `string|Stringable|Regex` in `toHaveURL()` (#254)
-- `ScreenshotHelper::cleanupOldScreenshots()` and `getDirectoryInfo()` include `.jpeg`, `.jpg` and `.webp` files along with `.png`; cleanup now deletes old files of these formats (#208)
-- Storage-state files written by `storageState($path)` and `StorageState::saveToFile()` are created with owner-only permissions (0600) and replaced atomically (#218)
+
+- **BC break.** Custom implementations of `PageInterface` and `PageEventHandlerInterface` must add `waitForDownload()` and `onDownload()`, respectively (#211).
+- **BC break.** Custom assertion implementations must accept `string|Regex|array` in `toHaveText()` and `string|Stringable|Regex` in `toHaveURL()` (#254). See the [upgrade guide](https://github.com/playwright-php/playwright/blob/main/UPGRADE-1.7.md).
+- `expect($locator)->toHaveText()` now matches the whole string. Use `toContainText()` for partial matches. Both normalize whitespace (#241).
+- Screenshot directory reports and cleanup now include JPEG and WebP files. Cleanup can delete old files in both formats (#208).
+- Saving storage state replaces the file atomically with owner-only permissions. A failed replacement throws once without a PHP warning (#218, #245).
 
 ### Fixed
-- Waiting locator calls such as `innerText()`, `inputValue()` and `focus()` preserve Playwright's timeout error and call log when no options are sent (#238)
-- `toBeEmpty()` checks the value of inputs and textareas and the trimmed text of other elements, including buttons. Both positive and negated assertions wait for a match. `isEmpty()` throws immediately when no element matches
-- `$page->events()->on('pageerror', $listener)` now receives a `PageErrorInterface` for each uncaught JavaScript error on that page (#232)
-- `toHaveAccessibleDescription()` gives `aria-describedby` precedence over `aria-description` and skips hidden descendants of visible references (#234)
-- Screenshots taken without a path use the extension of their `type` instead of always `.png` (#207)
-- The `mask` option of `Page::screenshot()` and `Locator::screenshot()` covers the given locators instead of failing in the driver; other values throw `InvalidArgumentException` (#209)
-- A locator assertion on a locator that resolves to several elements fails at once with Playwright's strict mode message instead of waiting for its timeout (#226)
-- `chromiumSandbox: true` launches Chromium with its sandbox; the server no longer adds `--no-sandbox` on its own (#216)
-- `Frame::waitForFunction()` and `Locator::waitForFunction()` call a function given as a string and wait for its result instead of returning at once (#215)
-- `Page::waitForFunction()` evaluates an expression in the page, never in the server process (#215)
-- Each message from the server reaches its handler once, even when an event handler sends a request, and replies that no request waits for are dropped instead of kept in memory (#219)
-- A 30-second idle timeout ends a call when the Playwright server stops responding, instead of hanging forever (#227)
-- `BrowserContext::deleteCookie()` also removes partitioned, `__Secure-` and `__Host-` cookies with that name (#223)
-- Debug logs leave out request payloads such as `fill()` values and PDF header and footer templates, and `PlaywrightClient::launchServer()` options are redacted (#222)
-- `getByAltText()`, `getByLabel()`, `getByPlaceholder()`, `getByTestId()`, `getByTitle()` and `getByText()` match values containing quotes, backslashes or line breaks, as in Playwright; a CSS attribute value with a null byte throws `InvalidArgumentException` (#217)
-- `Locator::filter()` works on role, text and other non-CSS locators, applies to every member of a CSS selector list and accepts any `has`/`hasNot` locator, as in Playwright; `getSelector()` shows the filters as separate `internal:has*` steps (#217)
-- `Locator::allTextContents()`, `allInnerTexts()` and `isEmpty()` return their result instead of failing with "Unknown action", so `toHaveText()` with a list works; `isEmpty()` follows Playwright's `toBeEmpty()` (#233)
-- `Frame::isDetached()` returns `true` once its page is closed (#217)
-- `Page::pdfContent()` returns the PDF without writing a temporary file (#218)
-- Generated screenshot and PDF names no longer include URL credentials, query strings or fragments (#218)
-- A failed storage-state file replacement throws `RuntimeException` without an accompanying PHP warning
-- `Testing\Expect::toHaveText()` matches the whole text, as in Playwright, instead of a partial text; use `toContainText()` for a partial match (#235)
-- `toHaveText()` and `toContainText()` normalize whitespace on both sides. The list form of `LocatorAssertions::toHaveText()` normalizes each item (#236)
+
+- `toHaveAccessibleDescription()` gives `aria-describedby` precedence over `aria-description` and skips hidden descendants of visible references (#253).
+- Locator assertions report strict mode violations immediately. Waiting locator calls preserve Playwright's timeout and call log (#226, #246).
+- `toBeEmpty()` and its negation wait for an element and check form values or trimmed text. `isEmpty()`, `allTextContents()` and `allInnerTexts()` now work in the browser (#242, #243).
+- `getBy*` locators handle quotes, backslashes and line breaks. `filter()` works with non-CSS locators and selector lists (#217).
+- `Frame::isDetached()` returns `true` after the page closes (#217).
+- Frame and locator `waitForFunction()` calls invoke the supplied predicate. Page expressions run in the page (#215).
+- `pageerror` listeners receive uncaught JavaScript errors (#247).
+- Screenshot masks resolve locators and generated file extensions match the image type (#207, #209).
+- `Page::pdfContent()` returns bytes without creating a temporary file (#218).
+- `deleteCookie()` removes partitioned and prefixed cookies with the requested name (#223).
+- Closing a page releases its server records. A popup that closes during its opening action is reported as closed (#220).
+- The bridge delivers each message once and times out after 30 seconds of server silence (#219, #227).
 
 ## [1.6.0] - 2026-11-07
 
