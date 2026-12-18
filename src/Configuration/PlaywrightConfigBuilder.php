@@ -182,6 +182,9 @@ final class PlaywrightConfigBuilder
         return $this;
     }
 
+    /**
+     * Use a local browser executable. Pass null or an empty string to restore the default.
+     */
     public function withExecutablePath(?string $executablePath): self
     {
         $this->executablePath = '' === $executablePath ? null : $executablePath;
@@ -299,6 +302,9 @@ final class PlaywrightConfigBuilder
         return $this;
     }
 
+    /**
+     * Connect to a Playwright server at the given WebSocket URL. Pass null to launch locally.
+     */
     public function withWsEndpoint(?string $wsEndpoint): self
     {
         $wsEndpoint = null !== $wsEndpoint ? trim($wsEndpoint) : null;

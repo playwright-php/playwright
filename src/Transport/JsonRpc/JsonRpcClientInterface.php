@@ -40,9 +40,14 @@ interface JsonRpcClientInterface
     public function sendRaw(array $message, ?float $timeoutMs = null): array;
 
     /**
+     * List pending requests by ID, including their start time and age in milliseconds.
+     *
      * @return array<int, array{method: string, timestamp: float, age: float}>
      */
     public function getPendingRequests(): array;
 
+    /**
+     * Clear the local record of pending requests. Operations already sent to the server may still finish.
+     */
     public function cancelPendingRequests(): void;
 }

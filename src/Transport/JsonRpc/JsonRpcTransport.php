@@ -140,6 +140,9 @@ final class JsonRpcTransport implements TransportInterface
         $this->eventDispatchers[$id] = $dispatcher;
     }
 
+    /**
+     * Stop forwarding events to the dispatcher registered under this ID.
+     */
     public function removeEventDispatcher(string $id): void
     {
         unset($this->eventDispatchers[$id]);
