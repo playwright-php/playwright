@@ -14,6 +14,7 @@
 - `--no-shell` and `--only-shell` installer options choose between full Chromium and Chromium headless shell (#203)
 - `BrowserBuilder::launch()` accepts `LaunchOptions` or an array of Playwright launch options (#204)
 - `PlaywrightConfig::$contextOptions` and `PlaywrightConfigBuilder::withContextOptions()` set defaults for the initial context and each `newContext()` call (#252)
+- `AssertionException::$timedOut` is `true` when `toHaveScreenshot()` fails because the page did not settle in time (#255)
 
 ### Changed
 - **BC break** Custom assertion implementations must accept `string|Regex|array` in `toHaveText()` and `string|Stringable|Regex` in `toHaveURL()` (#254)
