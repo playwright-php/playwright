@@ -25,11 +25,8 @@ jobs:
             dependencies: 'low'
           - php-version: '8.6'
             dependencies: 'high'
-        # floor:  the exact minimum bin/package.json declares, so a release that
-        #         raises the real requirement without raising the range is caught.
-        # latest: whatever the declared range resolves to today, so an upstream
-        #         release that breaks us is reported the day it ships, without
-        #         waiting for someone to open a pull request.
+        # Keep testing the compatibility floor independently of the exact
+        # version installed by regular CI. Track new stable releases as well.
         playwright: ['floor', 'latest']
         # next:   the prerelease Playwright publishes daily under the npm "next"
         #         tag, so a break shows before the release ships. One PHP
@@ -61,29 +58,24 @@ jobs:
           dependency-versions: ${{ matrix.configuration.dependencies == 'low' && 'lowest' || 'highest' }}
           composer-options: --prefer-dist
 
-      # The floor is derived from the declaration, never written twice: raising
-      # bin/package.json is enough to move what this job tests.
       - name: "Playwright: resolve version"
         id: resolve
         env:
           LEG: ${{ matrix.playwright }}
         run: |
-          range=$(node -p "require('./bin/package.json').dependencies.playwright")
+          pin=$(node -p "require('./bin/package.json').dependencies.playwright")
           if [ "$LEG" = "floor" ]; then
-            version=$(printf '%s' "$range" | sed 's/^[^0-9]*//')
-          elif [ "$LEG" = "next" ]; then
-            version=$(npm view playwright@next version)
+            version=1.62.0
           else
-            # A range can match several releases; npm lists one per line.
-            version=$(npm view "playwright@$range" version | tail -1 | tr -d "'" | awk '{print $NF}')
+            version=$(npm view "playwright@$LEG" version)
           fi
           case "$version" in
             [0-9]*.[0-9]*.[0-9]*) ;;
-            *) echo "::error::could not resolve a version from range '$range'"; exit 1 ;;
+            *) echo "::error::could not resolve Playwright '$LEG'"; exit 1 ;;
           esac
-          echo "range=$range"     >> "$GITHUB_OUTPUT"
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Declared range $range, testing $version"
+          echo "Pinned $pin, testing $version"
 
       # Playwright installs the system libraries of the browsers with apt. Keeping the
       # downloaded packages spares the Ubuntu mirror, which is sometimes slow enough
@@ -154,7 +146,7 @@ jobs:
           PHP_VERSION: ${{ matrix.configuration.php-version }}
           DEPENDENCIES: ${{ matrix.configuration.dependencies }}
           LEG: ${{ matrix.playwright }}
-          RANGE: ${{ steps.resolve.outputs.range }}
+          PIN: ${{ steps.resolve.outputs.pin }}
           VERSION: ${{ steps.resolve.outputs.version }}
           STATUS: ${{ job.status }}
         run: |
@@ -164,7 +156,7 @@ jobs:
             echo "| PHP | \`$PHP_VERSION\` |"
             echo "| Dependencies | \`$DEPENDENCIES\` |"
             echo "| Leg | \`$LEG\` |"
-            echo "| Declared range | \`$RANGE\` |"
+            echo "| Pinned version | \`$PIN\` |"
             echo "| Playwright tested | \`${VERSION:-unresolved}\` |"
             echo "| Result | $STATUS |"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -173,7 +173,7 @@ final class PlaywrightServerInstaller
         $this->output->writeln('Installing Node.js dependencies...');
 
         if ($this->isDependenciesUpToDate()) {
-            $this->output->writeln('✓ Dependencies already up to date');
+            $this->output->writeln('✓ Using cached dependencies');
 
             return;
         }
@@ -183,7 +183,20 @@ final class PlaywrightServerInstaller
 
         $this->output->writeln("Using $packageManager for installation", OutputInterface::VERBOSITY_VERBOSE);
 
-        $this->runCommand($command, $this->serverDir, 300, true);
+        try {
+            $this->runCommand($command, $this->serverDir, 300, true);
+        } catch (ProcessFailedException $e) {
+            if ('ci' === $command[1]) {
+                $lock = json_decode((string) file_get_contents($this->serverDir.'/package-lock.json'), true);
+                $locked = $lock['packages']['node_modules/playwright']['version'] ?? null;
+                $expected = $this->expectedPlaywrightVersion();
+                if (is_string($locked) && $locked !== $expected) {
+                    $this->output->writeln("<comment>package-lock.json pins Playwright $locked but the bridge expects $expected. Run npm install --package-lock-only in $this->serverDir and retry.</comment>");
+                }
+            }
+
+            throw $e;
+        }
 
         $this->output->writeln('✓ Node.js dependencies installed');
     }
@@ -308,11 +321,21 @@ final class PlaywrightServerInstaller
         };
     }
 
+    private function expectedPlaywrightVersion(): string
+    {
+        return json_decode(file_get_contents($this->serverDir.'/package.json'), true, flags: JSON_THROW_ON_ERROR)['dependencies']['playwright'];
+    }
+
     private function verifyInstallation(): void
     {
         $this->output->writeln('Verifying installation...', OutputInterface::VERBOSITY_VERBOSE);
 
-        $this->runCommand(['node', '-p', "require.resolve('playwright')"], $this->serverDir, 30);
+        $check = "require.resolve('playwright'); require('playwright/package.json').version";
+        $installed = trim($this->runCommand(['node', '-p', $check], $this->serverDir, 30)->getOutput());
+        $expected = $this->expectedPlaywrightVersion();
+        if ($installed !== $expected) {
+            $this->output->writeln("<comment>Warning: expected Playwright $expected, found $installed. Check your dependency cache or version override.</comment>");
+        }
 
         if (!is_file($this->serverDir.'/playwright-server.js')) {
             throw new \RuntimeException('Server entry script not found: playwright-server.js');

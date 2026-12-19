@@ -118,16 +118,17 @@ An explicit `connect($endpoint, $options)` uses the supplied connection options 
 
 ### Run the browser in a separate container
 
-For example, start a Playwright 1.64.1 server with its matching browser image:
+Start a server with the same Playwright version as the PHP bridge:
 
 ```bash
+version=$(node -p 'require("./vendor/playwright-php/playwright/bin/node_modules/playwright/package.json").version')
 docker run --rm --init --ipc=host -p 127.0.0.1:3000:3000 \
     --workdir /home/pwuser --user pwuser \
-    mcr.microsoft.com/playwright:v1.64.1-noble \
-    /bin/sh -c "npx -y playwright@1.64.1 run-server --port 3000 --host 0.0.0.0"
+    "mcr.microsoft.com/playwright:v${version}-noble" \
+    npx -y "playwright@$version" run-server --port 3000 --host 0.0.0.0
 ```
 
-Connect to `ws://127.0.0.1:3000/` from the host, or use the container's service name from another container on the same network. The PHP container still needs Node.js and the Playwright npm package for the bridge; browser binaries and their system dependencies only need to be installed in the browser container. Check the bridge's version with `node -p 'require("./vendor/playwright-php/playwright/bin/node_modules/playwright/package.json").version'` from your project root and use a server with the same major and minor version, as required by [Playwright's connection protocol](https://playwright.dev/docs/api/class-browsertype#browser-type-connect).
+Connect to `ws://127.0.0.1:3000/` from the host, or use the container's service name from another container on the same network. The PHP container still needs Node.js and the Playwright npm package for the bridge; browser binaries and their system dependencies only need to be installed in the browser container. Use a server with the same major and minor version, as required by [Playwright's connection protocol](https://playwright.dev/docs/api/class-browsertype#browser-type-connect).
 
 URLs opened by the browser must be reachable from its container. `localhost` refers to that container, so use your application's service name or an address reachable from it. See the [Playwright Docker guide](https://playwright.dev/docs/docker#remote-connection) for server and network setup.
 
