@@ -43,7 +43,18 @@ final class PassivePopupDiscoveryTest extends TestCase
     #[Test]
     public function itDiscoversATargetBlankPageWithoutAnArmedListener(): void
     {
-        $context = $this->browser->newContext();
+        $this->assertDiscoversATargetBlankPage($this->browser->newContext());
+    }
+
+    #[Test]
+    public function itDiscoversATargetBlankPageInAPersistentContext(): void
+    {
+        // An empty user data dir makes Playwright use a temporary profile.
+        $this->assertDiscoversATargetBlankPage($this->playwright->chromium()->launchPersistentContext(''));
+    }
+
+    private function assertDiscoversATargetBlankPage(BrowserContextInterface $context): void
+    {
         $page = $context->newPage();
 
         $page->setContent(<<<HTML
@@ -55,13 +66,14 @@ final class PassivePopupDiscoveryTest extends TestCase
             </html>
         HTML);
 
-        $this->assertCount(1, $context->pages());
+        // A persistent context starts with a page of its own.
+        $pageCount = count($context->pages());
 
         // No waitForPopup()/waitForEvent('page') armed beforehand - this is the passive
         // discovery path that used to depend on the (missing) server-side subscription.
         $page->click('#open');
 
-        $this->assertCount(2, $this->waitForPageCount($context, 2), 'New tab was not discovered passively after the click.');
+        $this->assertCount($pageCount + 1, $this->waitForPageCount($context, $pageCount + 1), 'New tab was not discovered passively after the click.');
 
         $context->close();
     }

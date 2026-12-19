@@ -104,7 +104,7 @@ tests/E2E/CardTest.php-snapshots/card-chromium-linux.webp
 tests/E2E/CardTest.php-snapshots/card-firefox-linux.webp
 ```
 
-A persistent context has no browser object: its baselines carry the platform only. An absolute path is used as is. To
+An absolute path is used as is. To
 store baselines elsewhere, override `snapshotDirectory()` in your test case.
 
 Commit the baselines. Generate the ones used in CI on the same system as CI, ideally in the same Docker image.

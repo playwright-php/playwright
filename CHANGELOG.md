@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Launch a browser with a persistent profile with `BrowserBuilder::launchPersistentContext()`. The context's `browser()` returns the browser (#PR).
+
 ## [1.7.0] - 2026-12-18
 
 ### Added

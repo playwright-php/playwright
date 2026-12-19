@@ -202,8 +202,7 @@ final class Expect implements ExpectInterface
 
     /**
      * The browser rendering the subject, read from the page under test.
-     * Empty when it cannot be known: a persistent context has no browser
-     * object, a locator built by hand has no page.
+     * Empty when it cannot be known: a locator built by hand has no page.
      */
     private static function browserName(LocatorInterface|PageInterface $subject): string
     {
