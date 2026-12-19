@@ -114,6 +114,7 @@ class PlaywrightServer extends BaseHandler {
 
     const directRegistry = CommandRegistry.create({
       launch: () => this.launchBrowser(command),
+      launchPersistentContext: () => this.launchPersistentContext(command),
       // Attach to existing browser servers/endpoints
       connect: () => this.connect(command),
       connectOverCDP: () => this.connectOverCDP(command),
@@ -322,6 +323,29 @@ class PlaywrightServer extends BaseHandler {
       return { browserId, defaultContextId: contextId, version: browser.version() };
     } catch (error) {
       logger.error('launchBrowser error', { message: error.message });
+      throw error;
+    }
+  }
+
+  async launchPersistentContext(command) {
+    try {
+      const { userDataDir } = command;
+      if (typeof userDataDir !== 'string') throw new Error('launchPersistentContext requires a userDataDir string');
+      const browserType = this.getBrowserType(command.browser);
+      const options = { ...(command.contextOptions || {}), ...this.buildLaunchOptions(command) };
+      const context = await browserType.launchPersistentContext(userDataDir, options);
+      const browser = context.browser();
+      const browserId = this.generateId('browser');
+      this.browsers.set(browserId, browser);
+      // Closing a persistent context closes its browser.
+      context.once('close', () => this.browsers.delete(browserId));
+      const contextId = this.generateId('context');
+      this.contexts.set(contextId, { context, browserId, id: contextId });
+      const pageIds = context.pages().map((page) => this.registerPage(page, contextId));
+      this.registerContextPopups(context, contextId);
+      return { browserId, defaultContextId: contextId, version: browser.version(), pageIds };
+    } catch (error) {
+      logger.error('launchPersistentContext error', { message: error.message });
       throw error;
     }
   }

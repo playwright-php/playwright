@@ -228,6 +228,26 @@ The bridge also adds `--disable-dev-shm-usage`, `--disable-background-timer-thro
 `--disable-popup-blocking`. For a remote browser, configure launch arguments
 on the server.
 
+## Launch with a persistent profile
+
+`launchPersistentContext()` starts a browser with the profile in the given
+folder and returns its only context. The profile keeps cookies and storage
+between launches. A Chromium profile can bring its own `Preferences` file or
+extensions, a Firefox profile its own `user.js` or `prefs.js`. It takes launch and context options in one array, like
+Playwright's `browserType.launchPersistentContext()`:
+
+```php
+$context = $playwright->chromium()->launchPersistentContext('/path/to/profile', [
+    'channel' => 'chromium',
+    'args' => ['--disable-extensions-except=/path/to/extension', '--load-extension=/path/to/extension'],
+]);
+$page = $context->newPage();
+```
+
+Closing the context closes the browser. Chromium headless shell ignores the
+profile's preferences and extensions: use the `chromium` channel or a headed
+launch. A persistent context can't be launched on a remote browser server.
+
 ## Keep the browser cache consistent
 
 Set `PLAYWRIGHT_BROWSERS_PATH` during installation and at runtime when managed
