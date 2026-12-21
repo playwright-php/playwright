@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- A failed value assertion such as `toHaveText()`, `toHaveValue()`, `toHaveCount()` or `toHaveURL()` shows the expected and received values below its message, also below a custom `message` (#260).
+
 ## [1.7.0] - 2026-12-18
 
 ### Added
