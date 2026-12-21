@@ -20,6 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\Internal\ScreenshotExpectation;
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
+use Playwright\Exception\TimeoutException;
 use Playwright\Screenshot\ScreenshotComparison;
 
 #[CoversClass(ScreenshotExpectation::class)]
@@ -107,7 +108,10 @@ final class ScreenshotExpectationTest extends TestCase
             $this->fail('An unstable page must fail the assertion.');
         } catch (AssertionException $e) {
             $this->assertStringContainsString('Failed to take a stable screenshot of the page: Failed to take two consecutive stable screenshots.', $e->getMessage());
-            $this->assertTrue($e->timedOut);
+            $previous = $e->getPrevious();
+            $this->assertInstanceOf(TimeoutException::class, $previous);
+            $this->assertSame('Failed to take two consecutive stable screenshots.', $previous->getMessage());
+            $this->assertSame(5000.0, $previous->getTimeoutMs());
         }
 
         $this->assertFileDoesNotExist($path);
@@ -147,7 +151,7 @@ final class ScreenshotExpectationTest extends TestCase
             $this->assertStringContainsString('120 pixels (ratio 0.02 of all image pixels) are different.', $e->getMessage());
             $this->assertStringContainsString('PLAYWRIGHT_UPDATE_SNAPSHOTS=changed', $e->getMessage());
             $this->assertSame($this->artifact('card-actual.png'), $e->actual);
-            $this->assertFalse($e->timedOut);
+            $this->assertNull($e->getPrevious());
         }
 
         $this->assertSame('baseline', file_get_contents($this->artifact('card-expected.png')));
@@ -407,7 +411,10 @@ final class ScreenshotExpectationTest extends TestCase
             $this->fail('An unstable page must fail the assertion.');
         } catch (AssertionException $e) {
             $this->assertStringContainsString('Failed to take two consecutive stable screenshots.', $e->getMessage());
-            $this->assertTrue($e->timedOut);
+            $previous = $e->getPrevious();
+            $this->assertInstanceOf(TimeoutException::class, $previous);
+            $this->assertSame('Failed to take two consecutive stable screenshots.', $previous->getMessage());
+            $this->assertSame(5000.0, $previous->getTimeoutMs());
         }
 
         $this->assertSame('baseline', file_get_contents($path));

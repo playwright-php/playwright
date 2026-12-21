@@ -4,7 +4,7 @@
 
 ### Added
 
-- Tell a `toHaveScreenshot()` failure on a page that never settled from a real difference with `AssertionException::$timedOut` (#255).
+- Tell a `toHaveScreenshot()` failure on a page that never settled from a real difference: its `AssertionException` has a `TimeoutException` as previous exception (#255).
 
 ## [1.7.0] - 2026-12-18
 

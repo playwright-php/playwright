@@ -29,7 +29,6 @@ final class AssertionExceptionTest extends TestCase
         $this->assertFalse($exception->actual);
         $this->assertTrue($exception->expected);
         $this->assertNull($exception->getPrevious());
-        $this->assertFalse($exception->timedOut);
     }
 
     public function testKeepsThePreviousError(): void

@@ -21,7 +21,6 @@ final class AssertionException extends \RuntimeException
         public readonly mixed $actual = null,
         public readonly mixed $expected = null,
         ?\Throwable $previous = null,
-        public readonly bool $timedOut = false,
     ) {
         parent::__construct($message, 0, $previous);
     }
