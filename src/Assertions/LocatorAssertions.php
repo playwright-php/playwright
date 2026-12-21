@@ -239,7 +239,7 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
                         throw new AssertionException(self::describe($message, $error), expected: $expected, previous: $error);
                     }
                     if (true !== $actual) {
-                        throw new AssertionException($message, $actual, $expected);
+                        throw self::failure($message, $actual, $expected, $negated);
                     }
                 });
 
@@ -761,8 +761,9 @@ final class LocatorAssertions extends AbstractAssertions implements LocatorAsser
             'Expected locator to have text.',
             'Expected locator not to have text.',
             $expected,
-            static function () use (&$actual): array|string|null {
-                return $actual;
+            static function () use (&$actual): array|string {
+                // A failing provider leaves the received value out of the message.
+                return $actual ?? throw new \UnexpectedValueException('No text was read.');
             },
         );
     }

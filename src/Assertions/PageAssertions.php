@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace Playwright\Assertions;
 
-use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\Internal\AbstractAssertions;
 use Playwright\Assertions\Internal\AriaSnapshot;
 use Playwright\Assertions\Internal\ScreenshotExpectation;
@@ -87,7 +86,7 @@ final class PageAssertions extends AbstractAssertions implements PageAssertionsI
                 $actual = $page->expectURL($value, $negated, $timeoutMs, $options?->ignoreCase);
                 if (true !== $actual) {
                     $message = $negated ? 'Expected page URL not to match.' : 'Expected page URL to match.';
-                    throw new AssertionException($options->message ?? $message, $actual, $expected instanceof Regex ? $expected : $value);
+                    throw self::failure($options->message ?? $message, $actual, $expected instanceof Regex ? $expected : $value, $negated);
                 }
             });
 
