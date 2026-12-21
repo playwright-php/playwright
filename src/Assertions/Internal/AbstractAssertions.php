@@ -161,14 +161,46 @@ abstract class AbstractAssertions
         } while (hrtime(true) < $deadline);
 
         $actual = null;
+        $received = false;
         if (null !== $actualProvider) {
             try {
                 $actual = $actualProvider();
+                $received = true;
             } catch (\Throwable) {
             }
         }
 
-        throw new AssertionException($message, actual: $actual, expected: $expected);
+        throw self::failure($message, $actual, $expected, !$expectedResult, $received);
+    }
+
+    /**
+     * Shows the expected and received values below the message, as Playwright does.
+     * A null $expected means the matcher has no value to show.
+     *
+     * @param bool $received whether $actual was read, so null can be shown as received
+     */
+    protected static function failure(string $message, mixed $actual, mixed $expected, bool $negated, bool $received = true): AssertionException
+    {
+        $lines = [$message];
+        if (null !== $expected) {
+            $lines[] = 'Expected: '.($negated ? 'not ' : '').self::formatValue($expected);
+        }
+        if ($received) {
+            $lines[] = 'Received: '.self::formatValue($actual);
+        }
+
+        return new AssertionException(implode("\n", $lines), $actual, $expected);
+    }
+
+    private static function formatValue(mixed $value): string
+    {
+        return match (true) {
+            is_string($value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR),
+            $value instanceof Regex => $value->pattern,
+            is_array($value) && array_is_list($value) => '['.implode(', ', array_map(self::formatValue(...), $value)).']',
+            is_scalar($value) => var_export($value, true),
+            default => get_debug_type($value),
+        };
     }
 
     /**

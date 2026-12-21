@@ -235,7 +235,10 @@ final class LocatorAssertionsTest extends TestCase
             (new LocatorAssertions($locator))->toHaveText('Hello', new AssertionOptions(timeoutMs: 0));
             $this->fail('A partial text must not satisfy toHaveText().');
         } catch (AssertionException $e) {
-            $this->assertStringContainsString('use toContainText() for a partial match', $e->getMessage());
+            $this->assertSame(
+                "Expected locator to have text.\nExpected: \"Hello\"\nReceived: \"Hello world\"\nThe element contains the expected text: use toContainText() for a partial match.",
+                $e->getMessage(),
+            );
             $this->assertSame('Hello world', $e->actual);
         }
     }
@@ -300,7 +303,7 @@ final class LocatorAssertionsTest extends TestCase
             (new LocatorAssertions($locator))->not()->toHaveText('Hello world', new AssertionOptions(timeoutMs: 0));
             $this->fail('The same text with other whitespace must fail a negated toHaveText().');
         } catch (AssertionException $e) {
-            $this->assertSame('Expected locator not to have text.', $e->getMessage());
+            $this->assertSame("Expected locator not to have text.\nExpected: not \"Hello world\"\nReceived: \"  Hello\\n   world \"", $e->getMessage());
         }
     }
 
@@ -371,6 +374,131 @@ final class LocatorAssertionsTest extends TestCase
         (new LocatorAssertions($locator))->toHaveText(['First', 'Second'], new AssertionOptions(timeoutMs: 0));
     }
 
+    public function testToHaveTextFailureShowsTheExpectedAndReceivedText(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('textContent')->willReturn('Price: 12.50 €');
+
+        try {
+            (new LocatorAssertions($locator))->toHaveText('Price: 12,50 €', new AssertionOptions(timeoutMs: 0));
+            $this->fail('A different text must not satisfy toHaveText().');
+        } catch (AssertionException $e) {
+            $this->assertSame("Expected locator to have text.\nExpected: \"Price: 12,50 €\"\nReceived: \"Price: 12.50 €\"", $e->getMessage());
+            $this->assertSame('Price: 12.50 €', $e->actual);
+            $this->assertSame('Price: 12,50 €', $e->expected);
+        }
+    }
+
+    public function testToHaveTextFailureShowsAPatternAndTheTextsOfAList(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('evaluateAll')->willReturn(['matches' => false, 'texts' => ['Cart', 'No items']]);
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage("Expected locator to have text.\nExpected: [\"Cart\", /^\\d+ items$/]\nReceived: [\"Cart\", \"No items\"]");
+
+        (new LocatorAssertions($locator))->toHaveText(['Cart', new Regex('/^\d+ items$/')], new AssertionOptions(timeoutMs: 0));
+    }
+
+    public function testToHaveTextFailureShowsTheRegexPattern(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('evaluateAll')->willReturn(['matches' => false, 'texts' => ['Order pending']]);
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage("Expected locator to have text.\nExpected: /^Order #\\d+$/i\nReceived: \"Order pending\"");
+
+        (new LocatorAssertions($locator))->toHaveText(new Regex('/^Order #\d+$/i'), new AssertionOptions(timeoutMs: 0));
+    }
+
+    public function testToHaveTextFailureLeavesOutATextThatWasNotRead(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('evaluateAll')->willThrowException(new \RuntimeException('No matching element'));
+
+        try {
+            (new LocatorAssertions($locator))->toHaveText(new Regex('/items/'), new AssertionOptions(timeoutMs: 0));
+            $this->fail('A missing element must not satisfy toHaveText().');
+        } catch (AssertionException $e) {
+            $this->assertSame("Expected locator to have text.\nExpected: /items/", $e->getMessage());
+            $this->assertNull($e->actual);
+        }
+    }
+
+    public function testToHaveAttributeFailureShowsAMissingAttributeAsNull(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('getAttribute')->willReturn(null);
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage("Expected locator attribute \"href\" to match.\nExpected: \"/cart\"\nReceived: null");
+
+        (new LocatorAssertions($locator))->toHaveAttribute('href', '/cart', new AssertionOptions(timeoutMs: 0));
+    }
+
+    public function testCustomFailureMessageKeepsTheExpectedAndReceivedValues(): void
+    {
+        $locator = $this->createMock(LocatorInterface::class);
+        $locator->method('count')->willReturn(1);
+
+        try {
+            (new LocatorAssertions($locator))->toHaveCount(2, new AssertionOptions(timeoutMs: 0, message: 'The cart lists both products.'));
+            $this->fail('One element must not satisfy toHaveCount(2).');
+        } catch (AssertionException $e) {
+            $this->assertSame("The cart lists both products.\nExpected: 2\nReceived: 1", $e->getMessage());
+        }
+    }
+
+    public function testNativeToHaveTextFailureShowsTheReceivedText(): void
+    {
+        try {
+            (new LocatorAssertions($this->locatorReceivingText('Price: 12.50 €')))->toHaveText('Price: 12,50 €');
+            $this->fail('A different text must not satisfy toHaveText().');
+        } catch (AssertionException $e) {
+            $this->assertSame("Expected locator to have text.\nExpected: \"Price: 12,50 €\"\nReceived: \"Price: 12.50 €\"", $e->getMessage());
+            $this->assertSame('Price: 12.50 €', $e->actual);
+            $this->assertSame('Price: 12,50 €', $e->expected);
+        }
+    }
+
+    public function testNegatedNativeToHaveTextFailureShowsTheUnwantedPattern(): void
+    {
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage("Expected locator not to have text.\nExpected: not /^Order/\nReceived: \"Order #12\"");
+
+        (new LocatorAssertions($this->locatorReceivingText('Order #12')))->not()->toHaveText(new Regex('/^Order/'));
+    }
+
+    public function testNativeToHaveTextFailureShowsBothLists(): void
+    {
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage("Expected locator to have text.\nExpected: [\"Cart\", \"Checkout\"]\nReceived: [\"Cart\"]");
+
+        (new LocatorAssertions($this->locatorReceivingText(['Cart'])))->toHaveText(['Cart', 'Checkout']);
+    }
+
+    public function testNativeToHaveTextPointsToToContainTextBelowTheValues(): void
+    {
+        try {
+            (new LocatorAssertions($this->locatorReceivingText('Hello world')))->toHaveText('Hello');
+            $this->fail('A partial text must not satisfy toHaveText().');
+        } catch (AssertionException $e) {
+            $this->assertSame(
+                "Expected locator to have text.\nExpected: \"Hello\"\nReceived: \"Hello world\"\nThe element contains the expected text: use toContainText() for a partial match.",
+                $e->getMessage(),
+            );
+        }
+    }
+
+    /** @param string|list<string> $received */
+    private function locatorReceivingText(string|array $received): Locator
+    {
+        $transport = $this->createStub(TransportInterface::class);
+        $transport->method('send')->willReturn(['value' => $received]);
+
+        return new Locator($transport, 'page1', '#status');
+    }
+
     public function testToContainTextNormalizesWhitespace(): void
     {
         $locator = $this->createMock(LocatorInterface::class);
@@ -396,9 +524,13 @@ final class LocatorAssertionsTest extends TestCase
                 throw new \RuntimeException('Gone');
             });
 
-        $this->expectException(AssertionException::class);
-
-        (new LocatorAssertions($locator))->toHaveCount(2, new AssertionOptions(timeoutMs: 0));
+        try {
+            (new LocatorAssertions($locator))->toHaveCount(2, new AssertionOptions(timeoutMs: 0));
+            $this->fail('One element must not satisfy toHaveCount(2).');
+        } catch (AssertionException $e) {
+            $this->assertSame("Expected locator count to match.\nExpected: 2", $e->getMessage());
+            $this->assertNull($e->actual);
+        }
     }
 
     public function testToHaveJavaScriptPropertyUsesDeepNativeComparison(): void
