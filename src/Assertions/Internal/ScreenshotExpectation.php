@@ -16,6 +16,7 @@ namespace Playwright\Assertions\Internal;
 
 use Playwright\Assertions\Failure\AssertionException;
 use Playwright\Assertions\Options\ToHaveScreenshotOptions;
+use Playwright\Exception\TimeoutException;
 use Playwright\Screenshot\ScreenshotComparison;
 
 /**
@@ -50,7 +51,8 @@ final class ScreenshotExpectation
     public function assert(string $path, ToHaveScreenshotOptions $options, int $timeoutMs): void
     {
         $mode = $this->updateMode();
-        $payload = $options->toArray() + ['timeout' => $options->timeoutMs ?? $timeoutMs, 'type' => $this->imageType($path)];
+        $timeoutMs = $options->timeoutMs ?? $timeoutMs;
+        $payload = $options->toArray() + ['timeout' => $timeoutMs, 'type' => $this->imageType($path)];
 
         $expected = is_file($path) ? @file_get_contents($path) : null;
         if (false === $expected) {
@@ -67,7 +69,7 @@ final class ScreenshotExpectation
         // comparison, Playwright returns no image when a comparison matches.
         // "changed" records an empty baseline the same way.
         if (null === $expected || '' === $expected || 'all' === $mode) {
-            $this->record($path, $mode, null === $expected, ($this->compare)(null, $payload), $options);
+            $this->record($path, $mode, null === $expected, ($this->compare)(null, $payload), $options, $timeoutMs);
 
             return;
         }
@@ -89,13 +91,13 @@ final class ScreenshotExpectation
 
         $artifacts = $this->writeArtifacts($path, $expected, $result);
 
-        throw new AssertionException($this->failureMessage($options, $result, $path, $artifacts), actual: $artifacts['actual'] ?? null, expected: $path);
+        throw new AssertionException($this->failureMessage($options, $result, $path, $artifacts), actual: $artifacts['actual'] ?? null, expected: $path, previous: $this->timeoutError($result, $timeoutMs));
     }
 
-    private function record(string $path, string $mode, bool $missing, ScreenshotComparison $result, ToHaveScreenshotOptions $options): void
+    private function record(string $path, string $mode, bool $missing, ScreenshotComparison $result, ToHaveScreenshotOptions $options, int $timeoutMs): void
     {
         if (null === $result->actual || !$result->matches()) {
-            throw new AssertionException($options->message ?? sprintf('Failed to take a stable screenshot of the %s: %s', $this->subject, $result->errorMessage ?? 'no screenshot returned'));
+            throw new AssertionException($options->message ?? sprintf('Failed to take a stable screenshot of the %s: %s', $this->subject, $result->errorMessage ?? 'no screenshot returned'), previous: $this->timeoutError($result, $timeoutMs));
         }
 
         if ($missing && 'none' === $mode) {
@@ -108,6 +110,11 @@ final class ScreenshotExpectation
         if ($missing && 'missing' === $mode) {
             throw new AssertionException($options->message ?? sprintf('A snapshot doesn\'t exist at %s, writing actual.', $path));
         }
+    }
+
+    private function timeoutError(ScreenshotComparison $result, int $timeoutMs): ?TimeoutException
+    {
+        return $result->timedOut ? new TimeoutException($result->errorMessage ?? 'No stable screenshot within the timeout.', $timeoutMs) : null;
     }
 
     /**
