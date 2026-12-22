@@ -62,6 +62,25 @@ final class BrowserContextTest extends TestCase
         $this->assertInstanceOf(PageInterface::class, $page);
     }
 
+    public function testNewPageReusesThePageAnnouncedBeforeTheResponse(): void
+    {
+        $transport = new MockTransport();
+        $transport->connect();
+        $context = new BrowserContext($transport, 'context_1', new PlaywrightConfig());
+
+        $announced = null;
+        $transport->queueResponse(function () use ($context, &$announced): array {
+            $context->dispatchEvent('page', ['pageId' => 'page_1']);
+            $announced = $context->pages()[0];
+
+            return ['pageId' => 'page_1'];
+        });
+
+        $page = $context->newPage();
+        $this->assertSame($announced, $page);
+        $this->assertSame([$page], $context->pages());
+    }
+
     public function testNewPageThrowsOnTransportError(): void
     {
         $this->mockTransport

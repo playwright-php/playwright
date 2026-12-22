@@ -69,7 +69,7 @@ final class PagePopupTest extends TestCase
 
         $opener = $popup->opener();
         $this->assertInstanceOf(PageInterface::class, $opener);
-        $this->assertSame($page->getPageIdForTransport(), $opener->getPageIdForTransport());
+        $this->assertSame($page, $opener);
         $this->assertNull($page->opener());
 
         // Small delay to ensure popup is fully ready
@@ -151,6 +151,8 @@ final class PagePopupTest extends TestCase
         // Arm the listener first; the page script will open the popup
         $result = $context->waitForEvent('page', null, 2000);
         $this->assertIsArray($result);
+        $this->assertCount(2, $context->pages());
+        $this->assertSame($result['popupPageId'], $context->pages()[1]->getPageIdForTransport());
 
         $context->close();
     }
