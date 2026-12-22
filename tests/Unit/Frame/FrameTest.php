@@ -362,7 +362,7 @@ class FrameTest extends TestCase
         $frame = new Frame($this->transport, $this->pageId, 'iframe#auth', $this->logger);
         $locator = $frame->getByText('Hello');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('text="Hello"', $locator->getSelector());
+        $this->assertSame('internal:text=/Hello/i', $locator->getSelector());
     }
 
     public function testGetByRole(): void
@@ -378,7 +378,7 @@ class FrameTest extends TestCase
         $frame = new Frame($this->transport, $this->pageId, 'iframe#auth', $this->logger);
         $locator = $frame->getByPlaceholder('Username');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('[placeholder="Username"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[placeholder=/Username/i]', $locator->getSelector());
     }
 
     public function testGetByTestId(): void
@@ -394,7 +394,7 @@ class FrameTest extends TestCase
         $frame = new Frame($this->transport, $this->pageId, 'iframe#auth', $this->logger);
         $locator = $frame->getByAltText('Logo');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('[alt="Logo"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[alt=/Logo/i]', $locator->getSelector());
     }
 
     public function testGetByTitle(): void
@@ -402,7 +402,7 @@ class FrameTest extends TestCase
         $frame = new Frame($this->transport, $this->pageId, 'iframe#auth', $this->logger);
         $locator = $frame->getByTitle('Tooltip');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('[title="Tooltip"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[title=/Tooltip/i]', $locator->getSelector());
     }
 
     public function testGetByLabel(): void
@@ -410,7 +410,7 @@ class FrameTest extends TestCase
         $frame = new Frame($this->transport, $this->pageId, 'iframe#auth', $this->logger);
         $locator = $frame->getByLabel('Email');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('label:text-is("Email") >> nth=0', $locator->getSelector());
+        $this->assertSame('internal:label=/Email/i', $locator->getSelector());
     }
 
     public function testContentRejectsANonStringPayload(): void

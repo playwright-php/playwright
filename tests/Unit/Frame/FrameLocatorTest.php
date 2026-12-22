@@ -170,7 +170,7 @@ class FrameLocatorTest extends TestCase
     {
         $locator = $this->frameLocator->getByText('Hello');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('text="Hello"', $locator->getSelector());
+        $this->assertSame('internal:text=/Hello/i', $locator->getSelector());
     }
 
     public function testGetByRole(): void
@@ -184,7 +184,7 @@ class FrameLocatorTest extends TestCase
     {
         $locator = $this->frameLocator->getByPlaceholder('Search');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('[placeholder="Search"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[placeholder=/Search/i]', $locator->getSelector());
     }
 
     public function testGetByTestId(): void
@@ -198,21 +198,21 @@ class FrameLocatorTest extends TestCase
     {
         $locator = $this->frameLocator->getByAltText('Image');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('[alt="Image"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[alt=/Image/i]', $locator->getSelector());
     }
 
     public function testGetByTitle(): void
     {
         $locator = $this->frameLocator->getByTitle('Help');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('[title="Help"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[title=/Help/i]', $locator->getSelector());
     }
 
     public function testGetByLabel(): void
     {
         $locator = $this->frameLocator->getByLabel('Password');
         $this->assertInstanceOf(LocatorInterface::class, $locator);
-        $this->assertSame('label:text-is("Password") >> nth=0', $locator->getSelector());
+        $this->assertSame('internal:label=/Password/i', $locator->getSelector());
     }
 
     public function testDescendantsCarryThePageAlong(): void

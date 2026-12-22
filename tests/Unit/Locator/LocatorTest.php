@@ -671,7 +671,7 @@ final class LocatorTest extends TestCase
     {
         $result = $this->locator->getByText('Hello');
         $this->assertInstanceOf(Locator::class, $result);
-        $this->assertSame('Locator(selector=".element >> text="Hello"")', (string) $result);
+        $this->assertSame('Locator(selector=".element >> internal:text=/Hello/i")', (string) $result);
     }
 
     public function testGetByRole(): void
@@ -702,7 +702,7 @@ final class LocatorTest extends TestCase
     {
         $result = $this->locator->getByPlaceholder('Search');
         $this->assertInstanceOf(Locator::class, $result);
-        $this->assertSame('Locator(selector=".element >> [placeholder="Search"]")', (string) $result);
+        $this->assertSame('Locator(selector=".element >> internal:attr=[placeholder=/Search/i]")', (string) $result);
     }
 
     public function testGetByTestId(): void
@@ -716,21 +716,21 @@ final class LocatorTest extends TestCase
     {
         $result = $this->locator->getByAltText('Logo');
         $this->assertInstanceOf(Locator::class, $result);
-        $this->assertSame('Locator(selector=".element >> [alt="Logo"]")', (string) $result);
+        $this->assertSame('Locator(selector=".element >> internal:attr=[alt=/Logo/i]")', (string) $result);
     }
 
     public function testGetByTitle(): void
     {
         $result = $this->locator->getByTitle('Help');
         $this->assertInstanceOf(Locator::class, $result);
-        $this->assertSame('Locator(selector=".element >> [title="Help"]")', (string) $result);
+        $this->assertSame('Locator(selector=".element >> internal:attr=[title=/Help/i]")', (string) $result);
     }
 
     public function testGetByLabel(): void
     {
         $result = $this->locator->getByLabel('Email');
         $this->assertInstanceOf(Locator::class, $result);
-        $this->assertSame('Locator(selector=".element >> label:text-is("Email") >> nth=0")', (string) $result);
+        $this->assertSame('Locator(selector=".element >> internal:label=/Email/i")', (string) $result);
     }
 
     public function testClickSendsNativeCommandWithoutActionabilityChecks(): void
