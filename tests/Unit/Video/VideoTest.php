@@ -16,6 +16,7 @@ namespace Playwright\Tests\Unit\Video;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Playwright\Exception\RuntimeException;
 use Playwright\Transport\TransportInterface;
 use Playwright\Video\Video;
 
@@ -98,6 +99,43 @@ final class VideoTest extends TestCase
         (new Video($transport, 'video_1', $source))->delete();
 
         $this->assertFileDoesNotExist($source);
+    }
+
+    public function testRemotePathReportsThatOnlySaveAsIsAvailable(): void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->expects($this->never())->method('send');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Use saveAs() to save a local copy.');
+        (new Video($transport, 'video_1', null))->path();
+    }
+
+    public function testRemoteSaveAsReportsServerErrors(): void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->expects($this->once())->method('send')->with([
+            'action' => 'video.saveAs',
+            'videoId' => 'video_1',
+            'path' => '/tmp/copy.webm',
+        ])->willReturn(['error' => 'Could not save recording']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Could not save recording');
+        (new Video($transport, 'video_1', null))->saveAs('/tmp/copy.webm');
+    }
+
+    public function testRemoteDeleteReportsServerErrors(): void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->expects($this->once())->method('send')->with([
+            'action' => 'video.delete',
+            'videoId' => 'video_1',
+        ])->willReturn(['error' => 'Could not delete recording']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Could not delete recording');
+        (new Video($transport, 'video_1', null))->delete();
     }
 
     private function createRecording(): string
