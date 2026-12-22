@@ -1041,15 +1041,16 @@ final class Locator implements \Stringable, LocatorInterface
 
     public function and(LocatorInterface $locator): self
     {
-        $chain = $this->selectorChain->append($locator->getSelector());
+        $chain = clone $this->selectorChain;
+        $chain->append('internal:and='.LiteralSelector::text($locator->getSelector()));
 
         return new self($this->transport, $this->pageId, $chain, $this->frameSelector, $this->logger, [], $this->page);
     }
 
     public function or(LocatorInterface $locator): self
     {
-        $combined = \sprintf('%s, %s', $this->selectorChain->toString(), $locator->getSelector());
-        $chain = new SelectorChain($combined);
+        $chain = clone $this->selectorChain;
+        $chain->append('internal:or='.LiteralSelector::text($locator->getSelector()));
 
         return new self($this->transport, $this->pageId, $chain, $this->frameSelector, $this->logger, [], $this->page);
     }
