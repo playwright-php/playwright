@@ -57,6 +57,43 @@ class LocatorFilterTest extends TestCase
 
         $combined = $items->and($active);
         $this->assertInstanceOf(Locator::class, $combined);
+        $this->assertSame(1, $combined->count());
+        $this->assertSame('Second item', $combined->innerText());
+        $this->assertSame(3, $items->count());
+        $this->assertSame(1, $active->count());
+    }
+
+    #[Test]
+    public function itCombinesSemanticAndCssLocatorsWithOr(): void
+    {
+        $semantic = $this->page->getByText('First item', ['exact' => true]);
+        $css = $this->page->locator('.active');
+
+        $combined = $semantic->or($css);
+
+        $this->assertSame(['First item', 'Second item'], $combined->allTextContents());
+        $this->assertSame(1, $semantic->count());
+        $this->assertSame(1, $css->count());
+    }
+
+    #[Test]
+    public function itRemovesDuplicateMatchesFromTheUnion(): void
+    {
+        $items = $this->page->locator('.item');
+        $active = $this->page->locator('.active');
+
+        $this->assertSame(3, $items->or($active)->count());
+    }
+
+    #[Test]
+    public function itCombinesLocatorsWithinTheSameFrame(): void
+    {
+        $frame = $this->page->frameLocator('#test-frame');
+        $heading = $frame->getByRole('heading');
+        $text = $frame->getByText('Frame Content');
+
+        $this->assertSame(1, $heading->and($text)->count());
+        $this->assertSame(1, $heading->or($text)->count());
     }
 
     #[Test]

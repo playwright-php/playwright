@@ -963,7 +963,9 @@ final class LocatorTest extends TestCase
         $combined = $this->locator->and($other);
 
         $this->assertInstanceOf(Locator::class, $combined);
-        $this->assertSame('Locator(selector=".items >> .active")', (string) $combined);
+        $this->assertSame('Locator(selector=".items >> internal:and=".active"")', (string) $combined);
+        $this->assertSame('.items', $this->locator->getSelector());
+        $this->assertSame('.active', $other->getSelector());
     }
 
     public function testOr(): void
@@ -974,7 +976,9 @@ final class LocatorTest extends TestCase
         $combined = $this->locator->or($other);
 
         $this->assertInstanceOf(Locator::class, $combined);
-        $this->assertSame('Locator(selector=".items, .backup")', (string) $combined);
+        $this->assertSame('Locator(selector=".items >> internal:or=".backup"")', (string) $combined);
+        $this->assertSame('.items', $this->locator->getSelector());
+        $this->assertSame('.backup', $other->getSelector());
     }
 
     public function testDescribe(): void
