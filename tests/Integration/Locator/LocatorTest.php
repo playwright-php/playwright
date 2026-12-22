@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Tests\Integration\Locator;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Playwright\Exception\PlaywrightException;
@@ -209,6 +210,45 @@ class LocatorTest extends TestCase
 
         $width = $this->page->locator('#div-1')->evaluate('element => window.getComputedStyle(element).width');
         $this->assertEquals('50px', $width);
+    }
+
+    #[Test]
+    #[DataProvider('failingEvaluationExpressions')]
+    public function itPropagatesEvaluationErrors(string $expression): void
+    {
+        $this->expectException(PlaywrightException::class);
+        $this->expectExceptionMessage('locator evaluation failed');
+
+        $this->page->locator('h1')->evaluate($expression);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function failingEvaluationExpressions(): iterable
+    {
+        yield 'synchronous throw' => ['element => { throw new Error("locator evaluation failed"); }'];
+        yield 'rejected promise' => ['element => Promise.reject(new Error("locator evaluation failed"))'];
+        yield 'runtime syntax error' => ['element => { throw new SyntaxError("locator evaluation failed"); }'];
+    }
+
+    #[Test]
+    public function itEvaluatesANullReturningExpressionOnlyOnce(): void
+    {
+        $this->page->evaluate('window.evaluationCount = 0;');
+
+        $this->assertNull($this->page->locator('h1')->evaluate('void (++window.evaluationCount)'));
+        $this->assertSame(1, $this->page->evaluate('window.evaluationCount'));
+    }
+
+    #[Test]
+    public function itEvaluatesFunctionsAndScripts(): void
+    {
+        $locator = $this->page->locator('h1');
+
+        $this->assertSame('H1:42', $locator->evaluate('function (element, arg) { return element.tagName + ":" + arg; }', 42));
+        $this->assertSame('H1:42', $locator->evaluate('/* comment */ async /* comment */ function (element, arg) { return element.tagName + ":" + arg; }', 42));
+        $this->assertSame(42, $locator->evaluate('var evaluationValue = 21; evaluationValue * 2;'));
+        $this->assertSame(42, $locator->evaluate('{ answer: 42 }'));
+        $this->assertNull($locator->evaluate('element => null'));
     }
 
     #[Test]
