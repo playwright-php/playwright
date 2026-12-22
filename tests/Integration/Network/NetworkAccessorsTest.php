@@ -20,6 +20,7 @@ use PHPUnit\Framework\TestCase;
 use Playwright\Network\Request;
 use Playwright\Network\RequestInterface;
 use Playwright\Network\Response;
+use Playwright\Network\RouteInterface;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 use Playwright\Tests\Support\RouteServerTestTrait;
 
@@ -71,5 +72,24 @@ final class NetworkAccessorsTest extends TestCase
         foreach ($seen as $existingResponse) {
             $this->assertNull($existingResponse);
         }
+    }
+
+    #[Test]
+    public function itReportsTheReasonForAFailedRequest(): void
+    {
+        $url = $this->routeUrl('/failed.png');
+        $failedRequest = null;
+
+        $this->page->events()->onRequestFailed(static function (RequestInterface $request) use ($url, &$failedRequest): void {
+            if ($request->url() === $url) {
+                $failedRequest = $request;
+            }
+        });
+        $this->page->route($url, static fn (RouteInterface $route) => $route->abort('connectionrefused'));
+
+        $this->page->setContent('<img src="'.$url.'">');
+
+        $this->assertNotNull($failedRequest);
+        $this->assertSame(['errorText' => 'net::ERR_CONNECTION_REFUSED'], $failedRequest->failure());
     }
 }
