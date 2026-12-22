@@ -87,6 +87,27 @@ const evaluateHandleOnTarget = async (target, { expression, arg }) => {
   return typeof value === 'function' ? await value(target, arg) : await value;
 };
 
+// Page.evaluate supplies only the payload, while Locator.evaluate also
+// supplies the matched element. Keep script evaluation semantics and wrap
+// standalone function declarations so they can be called with the arguments.
+const evaluateValueInPage = async (targetOrPayload, locatorPayload) => {
+  const { expression, arg } = locatorPayload ?? targetOrPayload;
+  const text = expression.trim();
+  const source = text.replace(/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n\u2028\u2029]*)*/, '');
+  let evaluate = () => globalThis.eval(text);
+  if (/^(?:async|function)\b/.test(source)) {
+    try {
+      evaluate = globalThis.eval(`() => (${text}\n)`);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+  }
+
+  const value = evaluate();
+  const args = locatorPayload ? [targetOrPayload, arg] : [arg];
+  return typeof value === 'function' ? await value(...args) : await value;
+};
+
 // Predicates handed to waitForFunction() in place of the caller's source, which
 // Playwright would only evaluate, never call. They run in the page, so they
 // cannot use anything from this file. A function source is evaluated once and
@@ -1135,7 +1156,9 @@ class FrameHandler extends BaseHandler {
       addScriptTag: async () => { await (await nativeFrame()).addScriptTag(command.options); return { success: true }; },
       addStyleTag: async () => { await (await nativeFrame()).addStyleTag(command.options); return { success: true }; },
       name: () => evalInFrame(() => window.name || '').then(v => this.createValueResult(v ?? '')),
-      evaluate: () => FrameUtils.evaluateInFrame(page, frameLocator, isMainFrame, command.expression, command.arg).then(result => ({ result })),
+      evaluate: async () => ({ result: isMainFrame
+        ? await page.evaluate(evaluateValueInPage, { expression: command.expression, arg: command.arg })
+        : await FrameUtils.evaluateInFrame(page, frameLocator, isMainFrame, command.expression, command.arg) }),
       evaluateHandle: () => this.evaluateHandle(nativeFrame, command),
       frameElement: () => this.frameElement(nativeFrame),
       title: () => evalInFrame(() => document.title).then(v => this.createValueResult(v ?? '')),
