@@ -87,6 +87,27 @@ const evaluateHandleOnTarget = async (target, { expression, arg }) => {
   return typeof value === 'function' ? await value(target, arg) : await value;
 };
 
+// Page.evaluate supplies only the payload, while Locator.evaluate also
+// supplies the matched element. Keep script evaluation semantics and wrap
+// standalone function declarations so they can be called with the arguments.
+const evaluateValueInPage = async (targetOrPayload, locatorPayload) => {
+  const { expression, arg } = locatorPayload ?? targetOrPayload;
+  const text = expression.trim();
+  const source = text.replace(/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n\u2028\u2029]*)*/, '');
+  let evaluate = () => globalThis.eval(text);
+  if (/^(?:async|function)\b/.test(source)) {
+    try {
+      evaluate = globalThis.eval(`() => (${text}\n)`);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+  }
+
+  const value = evaluate();
+  const args = locatorPayload ? [targetOrPayload, arg] : [arg];
+  return typeof value === 'function' ? await value(...args) : await value;
+};
+
 // Predicates handed to waitForFunction() in place of the caller's source, which
 // Playwright would only evaluate, never call. They run in the page, so they
 // cannot use anything from this file. A function source is evaluated once and
@@ -545,18 +566,9 @@ class PageHandler extends BaseHandler {
 
   async evaluate(page, command) {
     try {
-      const attempt = await page.evaluate(async ({ expression, arg }) => {
-        try {
-          const func = eval(`(${expression})`);
-          return typeof func === 'function' ? { ok: true, value: await func(arg) } : { ok: false };
-        } catch (e) {
-          return { ok: false, reason: e.message };
-        }
-      }, { expression: command.expression, arg: command.arg });
-
-      const result = attempt?.ok ? attempt.value : await page.evaluate(command.expression, command.arg);
+      const result = await page.evaluate(evaluateValueInPage, { expression: command.expression, arg: command.arg });
       const value = result === undefined ? null : result;
-      logger.debug('PAGE EVALUATE OK', { type: typeof value, method: attempt?.ok ? 'func' : 'expr' });
+      logger.debug('PAGE EVALUATE OK', { type: typeof value });
       return { result: value };
     } catch (error) {
       logger.error('PAGE EVALUATE ERROR', { message: error.message });
@@ -1000,24 +1012,7 @@ class LocatorHandler extends BaseHandler {
       const count = await locator.count();
       if (count === 0) return this.createValueResult(null);
 
-      let result;
-      try {
-        result = await locator.first().evaluate(command.expression, command.arg);
-      } catch (e) {
-        result = undefined;
-      }
-      if (result === undefined || result === null) {
-        try {
-          result = await locator.first().evaluate((element, payload) => {
-            try {
-              const func = eval(`(${payload.expression})`);
-              return typeof func === 'function' ? func(element, payload.arg) : null;
-            } catch {
-              return null;
-            }
-          }, { expression: command.expression, arg: command.arg });
-        } catch {}
-      }
+      const result = await locator.first().evaluate(evaluateValueInPage, { expression: command.expression, arg: command.arg });
 
       return this.createValueResult(result === undefined ? null : result);
     } catch (error) {
