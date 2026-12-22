@@ -36,10 +36,7 @@ final class Download implements DownloadInterface
 
     public function cancel(): void
     {
-        $this->transport->send([
-            'action' => 'download.cancel',
-            'downloadId' => $this->downloadId,
-        ]);
+        $this->sendCommand('cancel');
     }
 
     /**
@@ -47,10 +44,7 @@ final class Download implements DownloadInterface
      */
     public function createReadStream()
     {
-        $response = $this->transport->send([
-            'action' => 'download.readStream',
-            'downloadId' => $this->downloadId,
-        ]);
+        $response = $this->sendCommand('readStream');
 
         $encoded = $response['stream'] ?? null;
         if (!is_string($encoded)) {
@@ -75,18 +69,12 @@ final class Download implements DownloadInterface
 
     public function delete(): void
     {
-        $this->transport->send([
-            'action' => 'download.delete',
-            'downloadId' => $this->downloadId,
-        ]);
+        $this->sendCommand('delete');
     }
 
     public function failure(): ?string
     {
-        $response = $this->transport->send([
-            'action' => 'download.failure',
-            'downloadId' => $this->downloadId,
-        ]);
+        $response = $this->sendCommand('failure');
 
         return isset($response['failure']) && is_string($response['failure']) ? $response['failure'] : null;
     }
@@ -98,21 +86,14 @@ final class Download implements DownloadInterface
 
     public function path(): ?string
     {
-        $response = $this->transport->send([
-            'action' => 'download.path',
-            'downloadId' => $this->downloadId,
-        ]);
+        $response = $this->sendCommand('path');
 
         return isset($response['path']) && is_string($response['path']) ? $response['path'] : null;
     }
 
     public function saveAs(string $path): void
     {
-        $this->transport->send([
-            'action' => 'download.saveAs',
-            'downloadId' => $this->downloadId,
-            'path' => $path,
-        ]);
+        $this->sendCommand('saveAs', ['path' => $path]);
     }
 
     public function suggestedFilename(): string
@@ -127,5 +108,23 @@ final class Download implements DownloadInterface
         $url = $this->data['url'] ?? null;
 
         return is_string($url) ? $url : '';
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>
+     */
+    private function sendCommand(string $action, array $params = []): array
+    {
+        $response = $this->transport->send(array_merge($params, [
+            'action' => 'download.'.$action,
+            'downloadId' => $this->downloadId,
+        ]));
+        if (isset($response['error'])) {
+            throw new RuntimeException(is_string($response['error']) ? $response['error'] : 'Download operation failed');
+        }
+
+        return $response;
     }
 }

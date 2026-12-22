@@ -1281,7 +1281,13 @@ class DownloadHandler extends BaseHandler {
       failure: async () => ({ failure: await download.failure() }),
       cancel: () => download.cancel(),
       delete: () => download.delete(),
-      readStream: async () => ({ stream: (await fs.readFile(await download.path())).toString('base64') })
+      readStream: async () => {
+        const chunks = [];
+        for await (const chunk of await download.createReadStream()) {
+          chunks.push(chunk);
+        }
+        return { stream: Buffer.concat(chunks).toString('base64') };
+      }
     });
 
     const result = await ErrorHandler.safeExecute(() => this.executeWithRegistry(registry, method), { method, downloadId: command.downloadId });
