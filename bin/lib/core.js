@@ -273,7 +273,7 @@ class FrameUtils {
       const value = eval(`(${payload.expression})`);
       return typeof value === 'function'
         ? await value(payload.arg)
-        : await eval(payload.expression);
+        : await value;
     }, { expression, arg });
   }
 
