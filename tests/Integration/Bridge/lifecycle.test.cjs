@@ -4,6 +4,31 @@ const { EventEmitter } = require('node:events');
 const { LspFraming } = require('../../../bin/lib/core');
 const { PlaywrightServer } = require('../../../bin/playwright-server');
 
+test('a page retains its identifier and event listeners when registered again', () => {
+  const server = new PlaywrightServer();
+  const page = new EventEmitter();
+  const id = server.registerPage(page, 'context_1');
+
+  assert.equal(server.registerPage(page, 'context_1'), id);
+  assert.equal(server.pages.size, 1);
+  assert.equal(server.pageContexts.size, 1);
+  assert.equal(page.listenerCount('console'), 1);
+  assert.equal(page.listenerCount('close'), 1);
+});
+
+test('a newPage command reuses a page already discovered by the bridge', async () => {
+  const server = new PlaywrightServer();
+  const page = new EventEmitter();
+  const firstId = server.registerPage(page, 'context_1');
+  const context = { newPage: async () => page };
+
+  const result = await server.contextHandler.createNewPage(context, { contextId: 'context_1' });
+
+  assert.equal(result.pageId, firstId);
+  assert.equal(server.pages.size, 1);
+  assert.equal(page.listenerCount('close'), 1);
+});
+
 test('response identifiers are reused and released with their owning page', () => {
   const server = new PlaywrightServer();
   const page = new EventEmitter();
@@ -27,11 +52,11 @@ test('response identifiers are reused and released with their owning page', () =
 for (const mode of ['page', 'context']) {
   test(`${mode} popup coordination does not register an already closed popup`, async () => {
     const { PopupCoordinator } = require('../../../bin/lib/popup-coordinator');
-    const pages = new Map();
-    const pageContexts = new Map([['owner', 'context']]);
-    const phases = PopupCoordinator.createPopupPhases(mode, { pages, pageContexts, generateId: () => 'popup' });
+    const server = new PlaywrightServer();
+    server.pageContexts.set('owner', 'context');
+    const phases = PopupCoordinator.createPopupPhases(mode, { pageContexts: server.pageContexts, registerPage: server.registerPage.bind(server), generateId: () => 'popup' });
     await assert.rejects(phases[1].handler({ popupPromise: Promise.resolve({ isClosed: () => true }), requestId: 'wait', pageId: 'owner', contextId: 'context' }), /Popup closed/);
-    assert.equal(pages.size, 0);
-    assert.equal(pageContexts.size, 1);
+    assert.equal(server.pages.size, 0);
+    assert.equal(server.pageContexts.size, 1);
   });
 }

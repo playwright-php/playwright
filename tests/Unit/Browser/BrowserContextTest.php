@@ -62,6 +62,72 @@ final class BrowserContextTest extends TestCase
         $this->assertInstanceOf(PageInterface::class, $page);
     }
 
+    public function testNewPageReusesThePageAnnouncedBeforeTheResponse(): void
+    {
+        $transport = new MockTransport();
+        $transport->connect();
+        $context = new BrowserContext($transport, 'context_1', new PlaywrightConfig());
+
+        $announced = null;
+        $transport->queueResponse(function () use ($context, &$announced): array {
+            $context->dispatchEvent('page', ['pageId' => 'page_1']);
+            $announced = $context->pages()[0];
+
+            return ['pageId' => 'page_1'];
+        });
+
+        $page = $context->newPage();
+        $this->assertSame($announced, $page);
+        $this->assertSame([$page], $context->pages());
+    }
+
+    public function testExistingPageIsReusedWhenAnnouncedAgain(): void
+    {
+        $context = new BrowserContext($this->mockTransport, 'context_1', $this->config, existingPageIds: ['existing_1', 'existing_2']);
+        $pages = $context->pages();
+        $this->assertCount(2, $pages);
+        $this->assertSame('existing_1', $pages[0]->getPageIdForTransport());
+        $this->assertSame('existing_2', $pages[1]->getPageIdForTransport());
+
+        $context->dispatchEvent('page', ['pageId' => 'existing_1']);
+
+        $this->assertSame($pages, $context->pages());
+    }
+
+    public function testWaitForPageEventRegistersTheReturnedPage(): void
+    {
+        $response = ['popupPageId' => 'popup_1'];
+        $this->mockTransport->expects($this->once())
+            ->method('send')
+            ->with([
+                'action' => 'context.waitForEvent',
+                'contextId' => 'context_1',
+                'event' => 'page',
+                'timeout' => 1000,
+            ])
+            ->willReturn($response);
+
+        $this->assertSame($response, $this->context->waitForEvent('page', timeout: 1000));
+        $pages = $this->context->pages();
+        $this->assertCount(1, $pages);
+        $this->assertSame('popup_1', $pages[0]->getPageIdForTransport());
+
+        $this->context->dispatchEvent('page', ['pageId' => 'popup_1']);
+
+        $this->assertSame($pages, $this->context->pages());
+    }
+
+    public function testWaitForPageEventReusesThePreviouslyAnnouncedPage(): void
+    {
+        $this->context->dispatchEvent('page', ['pageId' => 'popup_1']);
+        $pages = $this->context->pages();
+        $response = ['popupPageId' => 'popup_1'];
+        $this->mockTransport->expects($this->once())->method('send')->willReturn($response);
+
+        $this->assertSame($response, $this->context->waitForEvent('page'));
+        $this->assertSame($pages, $this->context->pages());
+    }
+
     public function testNewPageThrowsOnTransportError(): void
     {
         $this->mockTransport

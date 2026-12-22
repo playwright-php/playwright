@@ -224,12 +224,7 @@ class ContextHandler extends BaseHandler {
         // Special-case 'page' event to return a serializable payload
         if (command.event === 'page') {
           const popup = await context.waitForEvent('page', { timeout: command.timeout });
-          const popupPageId = this.generateId('page');
-          this.pages.set(popupPageId, popup);
-          this.pageContexts.set(popupPageId, command.contextId);
-          if (this.setupPageEventListeners) {
-            this.setupPageEventListeners(popup, popupPageId);
-          }
+          const popupPageId = this.registerPage(popup, command.contextId);
           return { popupPageId };
         }
         // For other events, return a basic value wrapper
@@ -362,14 +357,7 @@ class ContextHandler extends BaseHandler {
 
   async createNewPage(context, command) {
     const page = await context.newPage();
-    const pageId = this.generateId('page');
-    this.pages.set(pageId, page);
-    this.pageContexts.set(pageId, command.contextId);
-
-    if (this.setupPageEventListeners) {
-      this.setupPageEventListeners(page, pageId);
-    }
-
+    const pageId = this.registerPage(page, command.contextId);
     return { pageId };
   }
 
@@ -409,9 +397,8 @@ class ContextHandler extends BaseHandler {
 
     // Create coordination phases
     const phases = PopupCoordinator.createPopupPhases('context', {
-      pages: this.pages,
       pageContexts: this.pageContexts,
-      setupPageEventListeners: this.setupPageEventListeners?.bind(this),
+      registerPage: this.registerPage,
       generateId: this.generateId.bind(this)
     });
 
@@ -600,19 +587,8 @@ class PageHandler extends BaseHandler {
     const opener = await page.opener();
     if (!opener) return { pageId: null };
 
-    for (const [pageId, candidate] of this.pages.entries()) {
-      if (candidate === opener) return { pageId };
-    }
-
-    // The opener predates this server's page map only when nothing ever
-    // surfaced it to PHP. Adopt it now rather than report "no opener".
-    const openerPageId = this.generateId('page');
-    this.pages.set(openerPageId, opener);
     const contextId = this.pageContexts.get(command.pageId);
-    if (contextId) this.pageContexts.set(openerPageId, contextId);
-    if (this.setupPageEventListeners) this.setupPageEventListeners(opener, openerPageId);
-
-    return { pageId: openerPageId };
+    return { pageId: this.registerPage(opener, contextId) };
   }
 
   async consoleMessages(page, command) {
@@ -798,9 +774,8 @@ class PageHandler extends BaseHandler {
 
     // Create coordination phases
     const phases = PopupCoordinator.createPopupPhases('page', {
-      pages: this.pages,
       pageContexts: this.pageContexts,
-      setupPageEventListeners: this.setupPageEventListeners?.bind(this),
+      registerPage: this.registerPage,
       generateId: this.generateId.bind(this)
     });
 
@@ -834,23 +809,6 @@ class PageHandler extends BaseHandler {
         const popup = result.result.popup;
 
         if (popup?.isClosed()) throw new Error('Popup closed before callback completed.');
-
-        if (popup && !this.pages.has(popupPageId)) {
-          // Re-register the popup page in the main pages Map
-          this.pages.set(popupPageId, popup);
-
-          // Set up context mapping
-          const contextId = this.pageContexts.get(command.pageId);
-          if (contextId) {
-            this.pageContexts.set(popupPageId, contextId);
-          }
-
-          logger.debug('Re-registered popup page in main pages Map', {
-            popupPageId,
-            contextId,
-            totalPages: this.pages.size
-          });
-        }
 
         // Verify registration before returning
         const isRegistered = this.pages.has(popupPageId);
