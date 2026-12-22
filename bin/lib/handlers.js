@@ -526,11 +526,12 @@ class PageHandler extends BaseHandler {
   async getVideo(page) {
     const video = page.video();
     if (!video) return { video: null };
+    // A Playwright WebSocket connection can save a recording, but cannot
+    // expose its filesystem path. Keep the video handle usable in that case.
+    const path = this.remoteBrowsers.has(page.context().browser()) ? null : await video.path();
     const videoId = this.generateId('video');
     this.videos.set(videoId, video);
-    // path() resolves right away with the target file, which Playwright only
-    // fills in once the page closes.
-    return { video: { videoId, path: await video.path() } };
+    return { video: { videoId, path } };
   }
 
   async goto(page, command) {

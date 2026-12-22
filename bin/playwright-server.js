@@ -12,6 +12,7 @@ class PlaywrightServer extends BaseHandler {
 
   initMaps() {
     this.browsers = new Map();
+    this.remoteBrowsers = new WeakSet();
     this.contexts = new Map();
     this.pages = new Map();
     this.pageContexts = new Map();
@@ -34,7 +35,7 @@ class PlaywrightServer extends BaseHandler {
 
   initHandlers() {
     const deps = {
-      contexts: this.contexts, contextThrottling: this.contextThrottling, pages: this.pages,
+      contexts: this.contexts, contextThrottling: this.contextThrottling, pages: this.pages, remoteBrowsers: this.remoteBrowsers,
       apiContexts: this.apiContexts, apiRequest: request,
       pageContexts: this.pageContexts, dialogs: this.dialogs, elementHandles: this.elementHandles,
       responses: this.responses, routes: this.routes, routeHandlers: this.routeHandlers, videos: this.videos, downloads: this.downloads, registerDownload: this.registerDownload.bind(this), generateId: this.generateId.bind(this),
@@ -449,6 +450,7 @@ class PlaywrightServer extends BaseHandler {
       if (!wsEndpoint || typeof wsEndpoint !== 'string') throw new Error('connect requires a wsEndpoint string');
       const browserType = this.getBrowserType(browser);
       const attached = await browserType.connect(wsEndpoint, options || {});
+      this.remoteBrowsers.add(attached);
       const browserId = this.generateId('browser');
       this.browsers.set(browserId, attached);
       // Create a fresh context to align with launch return shape
