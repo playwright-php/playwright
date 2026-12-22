@@ -14,12 +14,17 @@ declare(strict_types=1);
 
 namespace Playwright\Tests\Integration\Browser;
 
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Playwright\Regex;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 
-#[CoversNothing]
+#[CoversClass(\Playwright\Page\Page::class)]
+#[CoversClass(\Playwright\Locator\Locator::class)]
+#[CoversClass(\Playwright\Locator\TextSelectorBuilder::class)]
+#[CoversClass(\Playwright\Frame\Frame::class)]
+#[CoversClass(\Playwright\Frame\FrameLocator::class)]
 final class LiteralSelectorBoundaryTest extends TestCase
 {
     use PlaywrightTestCaseTrait;
@@ -58,13 +63,48 @@ final class LiteralSelectorBoundaryTest extends TestCase
         $this->assertSame(0, $this->page->locator('section p')->filter(['hasText' => '"), #unrelated, :has-text("missing'])->count());
     }
 
-    public function testScopedGetByTextKeepsMatchingOwnTextNodes(): void
+    public function testScopedGetByTextMatchesDescendantText(): void
     {
         $this->page->setContent('<section><button>Hello <b>world</b></button><p>Foo <i>bar</i></p></section>');
 
         $this->assertSame(1, $this->page->locator('section')->getByText('Hello')->count());
-        $this->assertSame(0, $this->page->locator('section')->getByText('Foo bar')->count());
+        $this->assertSame(1, $this->page->locator('section')->getByText('Foo bar')->count());
         $this->assertSame(1, $this->page->mainFrame()->getByText('Hello')->count());
+    }
+
+    #[DataProvider('semanticSearchScopes')]
+    public function testSemanticSearchUsesTheSameTextMatchingInEveryScope(string $scopeName, string $method, string $partial, string $full): void
+    {
+        $markup = '<section><p>Customer name</p><label for="email">Client email</label><input id="email"><img alt="Profile photo"><input placeholder="Enter customer"><button title="Open details">Open</button></section>';
+        $this->page->setContent($markup.'<iframe name="semantic" srcdoc="'.htmlspecialchars($markup, ENT_QUOTES).'"></iframe>');
+        $scope = match ($scopeName) {
+            'page' => $this->page,
+            'locator' => $this->page->locator('section'),
+            'frame' => $this->page->frame(['name' => 'semantic']),
+            'frame locator' => $this->page->frameLocator('iframe[name="semantic"]'),
+        };
+        $this->assertNotNull($scope);
+        $this->assertSame(1, $scope->{$method}($partial)->count());
+        $this->assertSame(0, $scope->{$method}($partial, ['exact' => true])->count());
+        $this->assertSame(1, $scope->{$method}($full, ['exact' => true])->count());
+        $this->assertSame(1, $scope->{$method}(new Regex('/^'.preg_quote($full, '/').'$/i'))->count());
+    }
+
+    /** @return iterable<string, array{string, string, string, string}> */
+    public static function semanticSearchScopes(): iterable
+    {
+        $queries = [
+            'getByText' => ['customer name', 'Customer name'],
+            'getByLabel' => ['client', 'Client email'],
+            'getByAltText' => ['profile', 'Profile photo'],
+            'getByPlaceholder' => ['customer', 'Enter customer'],
+            'getByTitle' => ['details', 'Open details'],
+        ];
+        foreach (['page', 'locator', 'frame', 'frame locator'] as $scope) {
+            foreach ($queries as $method => [$partial, $full]) {
+                yield $scope.' '.$method => [$scope, $method, $partial, $full];
+            }
+        }
     }
 
     public function testFilterAppliesToRoleLocators(): void

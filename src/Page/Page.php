@@ -50,6 +50,7 @@ use Playwright\Locator\Options\AriaSnapshotOptions;
 use Playwright\Locator\Options\GetByRoleOptions;
 use Playwright\Locator\Options\LocatorOptions;
 use Playwright\Locator\RoleSelectorBuilder;
+use Playwright\Locator\TextSelectorBuilder;
 use Playwright\Network\Request;
 use Playwright\Network\Response;
 use Playwright\Network\ResponseInterface;
@@ -292,7 +293,7 @@ final class Page implements PageInterface, EventDispatcherInterface
     {
         $opts = $this->normalizeLocatorOptions($options);
         $exact = self::extractExact($opts);
-        $selector = self::buildAttrSelector('alt', $text, $exact);
+        $selector = TextSelectorBuilder::buildAttrSelector('alt', $text, $exact);
 
         return $this->locator($selector, $opts);
     }
@@ -304,7 +305,7 @@ final class Page implements PageInterface, EventDispatcherInterface
     {
         $opts = $this->normalizeLocatorOptions($options);
         $exact = self::extractExact($opts);
-        $selector = self::buildLabelSelector($text, $exact);
+        $selector = TextSelectorBuilder::buildLabelSelector($text, $exact);
 
         return $this->locator($selector, $opts);
     }
@@ -316,7 +317,7 @@ final class Page implements PageInterface, EventDispatcherInterface
     {
         $opts = $this->normalizeLocatorOptions($options);
         $exact = self::extractExact($opts);
-        $selector = self::buildAttrSelector('placeholder', $text, $exact);
+        $selector = TextSelectorBuilder::buildAttrSelector('placeholder', $text, $exact);
 
         return $this->locator($selector, $opts);
     }
@@ -349,7 +350,7 @@ final class Page implements PageInterface, EventDispatcherInterface
     {
         $opts = $this->normalizeLocatorOptions($options);
         $exact = self::extractExact($opts);
-        $selector = self::buildTextSelector($text, $exact);
+        $selector = TextSelectorBuilder::buildTextSelector($text, $exact);
 
         return $this->locator($selector, $opts);
     }
@@ -361,7 +362,7 @@ final class Page implements PageInterface, EventDispatcherInterface
     {
         $opts = $this->normalizeLocatorOptions($options);
         $exact = self::extractExact($opts);
-        $selector = self::buildAttrSelector('title', $text, $exact);
+        $selector = TextSelectorBuilder::buildAttrSelector('title', $text, $exact);
 
         return $this->locator($selector, $opts);
     }
@@ -1564,45 +1565,6 @@ final class Page implements PageInterface, EventDispatcherInterface
         unset($options['exact']);
 
         return $exact;
-    }
-
-    private static function buildTextSelector(string|Regex $text, bool $exact): string
-    {
-        if ($text instanceof Regex) {
-            return \sprintf('internal:text=%s', $text->pattern);
-        }
-
-        if ($exact) {
-            return 'internal:text='.LiteralSelector::text($text).'s';
-        }
-
-        return \sprintf('internal:text=/%s/i', preg_quote($text, '/'));
-    }
-
-    private static function buildAttrSelector(string $attr, string|Regex $text, bool $exact): string
-    {
-        if ($text instanceof Regex) {
-            return \sprintf('internal:attr=[%s=%s]', $attr, $text->pattern);
-        }
-
-        if ($exact) {
-            return \sprintf('internal:attr=[%s="%s"]', $attr, addcslashes($text, '\\"'));
-        }
-
-        return \sprintf('internal:attr=[%s=/%s/i]', $attr, preg_quote($text, '/'));
-    }
-
-    private static function buildLabelSelector(string|Regex $text, bool $exact): string
-    {
-        if ($text instanceof Regex) {
-            return \sprintf('internal:label=%s', $text->pattern);
-        }
-
-        if ($exact) {
-            return \sprintf('internal:label="%s"', addcslashes($text, '\\"'));
-        }
-
-        return \sprintf('internal:label=/%s/i', preg_quote($text, '/'));
     }
 
     private static function isFunctionLike(string $s): bool

@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Frame;
 
 use Playwright\Locator\LocatorInterface;
+use Playwright\Regex;
 
 interface FrameLocatorInterface
 {
@@ -26,17 +27,17 @@ interface FrameLocatorInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByAltText(string $text, array $options = []): LocatorInterface;
+    public function getByAltText(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByLabel(string $text, array $options = []): LocatorInterface;
+    public function getByLabel(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByPlaceholder(string $text, array $options = []): LocatorInterface;
+    public function getByPlaceholder(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * @param array<string, mixed> $options
@@ -48,12 +49,12 @@ interface FrameLocatorInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByText(string $text, array $options = []): LocatorInterface;
+    public function getByText(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByTitle(string $text, array $options = []): LocatorInterface;
+    public function getByTitle(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * Get the first frame matching the selector.
