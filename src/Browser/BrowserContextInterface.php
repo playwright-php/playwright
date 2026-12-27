@@ -105,10 +105,10 @@ interface BrowserContextInterface
     public function pages(): array;
 
     /**
-     * The browser this context belongs to, or null for a persistent context.
+     * The browser this context belongs to.
      *
-     * Contexts obtained from Browser::context() or Browser::newContext() always
-     * carry their browser.
+     * Contexts obtained from Browser::context(), Browser::newContext() or
+     * BrowserBuilder::launchPersistentContext() always carry their browser.
      */
     public function browser(): ?BrowserInterface;
 

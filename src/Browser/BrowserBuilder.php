@@ -260,6 +260,58 @@ final class BrowserBuilder
             throw new PlaywrightException($response['error']);
         }
 
+        return $this->browserWithExistingPages($response);
+    }
+
+    /**
+     * Launches a browser with the profile in $userDataDir and returns its only context.
+     *
+     * Explicit options override the builder settings. Launch and context options go into one array, as in Playwright.
+     * Closing the context closes the browser.
+     *
+     * @param array<string, mixed>|LaunchOptions $options
+     */
+    public function launchPersistentContext(string $userDataDir, array|LaunchOptions $options = []): BrowserContextInterface
+    {
+        if (null !== $this->config->wsEndpoint) {
+            throw new PlaywrightException('A persistent context can only be launched locally, not on the configured wsEndpoint');
+        }
+
+        $launchOptions = array_replace(
+            $this->launchOptions,
+            $options instanceof LaunchOptions ? $options->toArray() : $options
+        );
+
+        $this->logger->info('Launching persistent context', [
+            'browser' => $this->browserType,
+            'userDataDir' => $userDataDir,
+            'options' => Sanitizer::sanitizeParams($launchOptions),
+        ]);
+
+        $response = $this->transport->send([
+            'action' => 'launchPersistentContext',
+            'browser' => $this->browserType,
+            'userDataDir' => $userDataDir,
+            'options' => $launchOptions,
+            'contextOptions' => $this->config->toContextOptions(),
+        ]);
+
+        if (isset($response['error'])) {
+            if (!is_string($response['error'])) {
+                throw new PlaywrightException('Persistent context launch failed with unknown error');
+            }
+
+            throw MissingDependencyException::fromBrowserLaunch($response['error']) ?? new PlaywrightException($response['error']);
+        }
+
+        return $this->browserWithExistingPages($response)->context();
+    }
+
+    /**
+     * @param array<string, mixed> $response
+     */
+    private function browserWithExistingPages(array $response): BrowserInterface
+    {
         if (!is_string($response['browserId'])) {
             throw new PlaywrightException('Invalid browserId returned from transport');
         }
