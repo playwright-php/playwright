@@ -26,6 +26,7 @@ use Playwright\Configuration\PlaywrightConfig;
 use Playwright\Locator\LocatorInterface;
 use Playwright\Page\Page;
 use Playwright\Page\PageInterface;
+use Playwright\Regex;
 use Playwright\Tracing\TracingInterface;
 use Playwright\Transport\TransportInterface;
 
@@ -66,12 +67,65 @@ final class PageAssertionsTest extends TestCase
             $assertions->not()->toHaveTitle('Actual', new AssertionOptions(timeoutMs: 0, message: 'Custom failure'));
             $this->fail('Expected the negated assertion to fail.');
         } catch (AssertionException $exception) {
-            $this->assertSame('Custom failure', $exception->getMessage());
+            $this->assertSame("Custom failure\nExpected: not \"Actual\"\nReceived: \"Actual\"", $exception->getMessage());
             $this->assertSame('Actual', $exception->actual);
             $this->assertSame('Actual', $exception->expected);
         }
 
         $this->assertSame($assertions, $assertions->toHaveTitle('Actual'));
+    }
+
+    public function testToHaveTitleFailureShowsTheExpectedAndReceivedTitle(): void
+    {
+        $page = $this->createMock(PageInterface::class);
+        $page->method('title')->willReturn('Cart');
+
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage("Expected page title to match.\nExpected: \"Checkout\"\nReceived: \"Cart\"");
+
+        (new PageAssertions($page))->toHaveTitle('Checkout', new AssertionOptions(timeoutMs: 0));
+    }
+
+    public function testToHaveUrlFailureShowsTheReceivedUrl(): void
+    {
+        try {
+            (new PageAssertions($this->pageReceivingUrl('https://shop.example/cart')))->toHaveURL('https://shop.example/orders');
+            $this->fail('Another URL must not satisfy toHaveURL().');
+        } catch (AssertionException $exception) {
+            $this->assertSame("Expected page URL to match.\nExpected: \"https://shop.example/orders\"\nReceived: \"https://shop.example/cart\"", $exception->getMessage());
+            $this->assertSame('https://shop.example/cart', $exception->actual);
+            $this->assertSame('https://shop.example/orders', $exception->expected);
+        }
+    }
+
+    public function testNegatedToHaveUrlFailureShowsTheUnwantedPattern(): void
+    {
+        $pattern = new Regex('/\/orders$/');
+
+        try {
+            (new PageAssertions($this->pageReceivingUrl('https://shop.example/orders')))->not()->toHaveURL($pattern);
+            $this->fail('A matching URL must fail a negated toHaveURL().');
+        } catch (AssertionException $exception) {
+            $this->assertSame("Expected page URL not to match.\nExpected: not /\\/orders$/\nReceived: \"https://shop.example/orders\"", $exception->getMessage());
+            $this->assertSame($pattern, $exception->expected);
+        }
+    }
+
+    public function testToHaveUrlKeepsTheValuesBelowACustomMessage(): void
+    {
+        $this->expectException(AssertionException::class);
+        $this->expectExceptionMessage("The order was not placed.\nExpected: \"https://shop.example/orders\"\nReceived: \"https://shop.example/cart\"");
+
+        (new PageAssertions($this->pageReceivingUrl('https://shop.example/cart')))
+            ->toHaveURL('https://shop.example/orders', new AssertionOptions(message: 'The order was not placed.'));
+    }
+
+    private function pageReceivingUrl(string $received): Page
+    {
+        $transport = $this->createStub(TransportInterface::class);
+        $transport->method('send')->willReturn(['value' => $received]);
+
+        return new Page($transport, $this->createStub(BrowserContextInterface::class), 'page-id', new PlaywrightConfig());
     }
 
     public function testToMatchAriaSnapshotSnapshotsTheBody(): void

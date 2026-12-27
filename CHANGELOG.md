@@ -6,6 +6,10 @@
 
 - Tell a `toHaveScreenshot()` failure on a page that never settled from a real difference: its `AssertionException` has a `TimeoutException` as previous exception (#255).
 
+### Changed
+
+- A failed value assertion such as `toHaveText()`, `toHaveValue()`, `toHaveCount()` or `toHaveURL()` shows the expected and received values below its message, also below a custom `message` (#260).
+
 ## [1.7.0] - 2026-12-18
 
 ### Added
