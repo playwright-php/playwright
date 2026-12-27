@@ -1122,6 +1122,10 @@ final class Page implements PageInterface, EventDispatcherInterface
             throw new ProtocolErrorException('Invalid opener response from transport', 0);
         }
 
+        if ($this->context instanceof BrowserContext) {
+            return $this->context->getOrCreatePage($pageId, $this->logger);
+        }
+
         return new self($this->transport, $this->context, $pageId, $this->config, $this->logger);
     }
 
@@ -1371,12 +1375,11 @@ final class Page implements PageInterface, EventDispatcherInterface
             throw new TimeoutException('No popup was created within the timeout period');
         }
 
-        $popup = new self($this->transport, $this->context, $popupPageId, $this->config, $this->logger);
         if ($this->context instanceof BrowserContext) {
-            $this->context->registerPage($popup);
+            return $this->context->getOrCreatePage($popupPageId, $this->logger);
         }
 
-        return $popup;
+        return new self($this->transport, $this->context, $popupPageId, $this->config, $this->logger);
     }
 
     /**

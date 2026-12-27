@@ -8,7 +8,7 @@ class PopupCoordinator {
      * Create coordination phases for page popup operations
      */
     static createPopupPhases(mode, dependencies) {
-        const { pages, pageContexts, setupPageEventListeners, generateId } = dependencies;
+        const { pageContexts, registerPage, generateId } = dependencies;
         const isPage = mode === 'page';
 
         return [
@@ -57,18 +57,8 @@ class PopupCoordinator {
 
                         if (popup.isClosed()) throw new Error('Popup closed before callback completed.');
 
-                        const popupPageId = generateId('page');
-
-                        // Register popup and context mapping
-                        pages.set(popupPageId, popup);
-                        if (isPage) {
-                            const contextId = pageContexts.get(ownerId);
-                            if (contextId) pageContexts.set(popupPageId, contextId);
-                        } else {
-                            pageContexts.set(popupPageId, ownerId);
-                        }
-
-                        if (setupPageEventListeners) setupPageEventListeners(popup, popupPageId);
+                        const contextId = isPage ? pageContexts.get(ownerId) : ownerId;
+                        const popupPageId = registerPage(popup, contextId);
                         return { popupPageId, popup };
                     } catch (error) {
                         logger.error(`${isPage ? 'Popup' : 'Context popup'} wait failed`, { requestId, error: error.message });

@@ -42,7 +42,7 @@ class PlaywrightServer extends BaseHandler {
       extractRequestData: this.extractRequestData.bind(this), serializeResponse: this.serializeResponse.bind(this),
       serializeConsoleMessage: this.serializeConsoleMessage.bind(this),
       sendFramedResponse,
-      setupPageEventListeners: this.setupPageEventListeners.bind(this),
+      registerPage: this.registerPage.bind(this),
       cleanupPageResources: this.cleanupPageResources.bind(this)
     };
     this.apiRequestHandler = new APIRequestHandler(deps);
@@ -193,11 +193,7 @@ class PlaywrightServer extends BaseHandler {
       setImmediate(() => {
         if (newPage.isClosed()) return;
 
-        for (const existing of this.pages.values()) {
-          if (existing === newPage) return;
-        }
-        const pageId = this.registerPage(newPage, contextId);
-        sendFramedResponse({ objectId: contextId, event: 'page', params: { pageId } });
+        this.registerPage(newPage, contextId, true);
       });
     });
     // A context also closes with its browser, which never goes through closeContext().
@@ -218,11 +214,18 @@ class PlaywrightServer extends BaseHandler {
     return { downloadId, suggestedFilename: download.suggestedFilename(), url: download.url() };
   }
 
-  registerPage(page, contextId) {
+  // The passive page event and explicit page commands can discover the same
+  // Playwright Page in either order. Keep one id and one set of event listeners.
+  registerPage(page, contextId, notifyContext = false) {
+    for (const [pageId, registeredPage] of this.pages.entries()) {
+      if (registeredPage === page) return pageId;
+    }
+
     const pageId = this.generateId('page');
     this.pages.set(pageId, page);
-    this.pageContexts.set(pageId, contextId);
+    if (contextId) this.pageContexts.set(pageId, contextId);
     this.setupPageEventListeners(page, pageId);
+    if (notifyContext) sendFramedResponse({ objectId: contextId, event: 'page', params: { pageId } });
     return pageId;
   }
 

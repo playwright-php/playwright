@@ -32,6 +32,7 @@ use Playwright\Page\PageInterface;
 use Playwright\Tracing\Tracing;
 use Playwright\Tracing\TracingInterface;
 use Playwright\Transport\TransportInterface;
+use Psr\Log\LoggerInterface;
 
 final class BrowserContext implements BrowserContextInterface, EventDispatcherInterface
 {
@@ -82,7 +83,7 @@ final class BrowserContext implements BrowserContextInterface, EventDispatcherIn
         $this->clock = new Clock($this->transport, $this->contextId);
 
         foreach ($existingPageIds as $pageId) {
-            $this->pages[$pageId] = new Page($this->transport, $this, $pageId, $this->config);
+            $this->getOrCreatePage($pageId);
         }
 
         if ($this->config->tracingEnabled) {
@@ -143,7 +144,7 @@ final class BrowserContext implements BrowserContextInterface, EventDispatcherIn
         if (in_array($eventName, ['page', 'popup', 'pageCreated'], true)) {
             $pageId = $params['pageId'] ?? null;
             if (is_string($pageId) && !isset($this->pages[$pageId])) {
-                $this->pages[$pageId] = new Page($this->transport, $this, $pageId, $this->config);
+                $this->getOrCreatePage($pageId);
             }
 
             return;
@@ -215,10 +216,7 @@ final class BrowserContext implements BrowserContextInterface, EventDispatcherIn
             throw new ProtocolErrorException('No valid pageId returned from transport in newPage', 0);
         }
 
-        $page = new Page($this->transport, $this, $response['pageId'], $this->config);
-        $this->pages[$response['pageId']] = $page;
-
-        return $page;
+        return $this->getOrCreatePage($response['pageId']);
     }
 
     public function browser(): ?BrowserInterface
@@ -266,11 +264,25 @@ final class BrowserContext implements BrowserContextInterface, EventDispatcherIn
     }
 
     /**
-     * @internal called by Page::waitForPopup()
+     * @internal add a page to the context's registry
      */
     public function registerPage(PageInterface $page): void
     {
         $this->pages[$page->getPageIdForTransport()] = $page;
+    }
+
+    /** @internal Reuse the page already announced by the browser, if any. */
+    public function getOrCreatePage(string $pageId, ?LoggerInterface $logger = null): Page
+    {
+        $page = $this->pages[$pageId] ?? null;
+        if ($page instanceof Page) {
+            return $page;
+        }
+
+        $page = new Page($this->transport, $this, $pageId, $this->config, $logger);
+        $this->registerPage($page);
+
+        return $page;
     }
 
     /**
@@ -617,12 +629,18 @@ final class BrowserContext implements BrowserContextInterface, EventDispatcherIn
      */
     public function waitForEvent(string $event, ?callable $predicate = null, ?int $timeout = null): array
     {
-        return $this->transport->send([
+        $response = $this->transport->send([
             'action' => 'context.waitForEvent',
             'contextId' => $this->contextId,
             'event' => $event,
             'timeout' => $timeout,
         ]);
+
+        if ('page' === $event && is_string($response['popupPageId'] ?? null)) {
+            $this->getOrCreatePage($response['popupPageId']);
+        }
+
+        return $response;
     }
 
     public function stopTracing(PageInterface $page, string $path): void
@@ -676,10 +694,7 @@ final class BrowserContext implements BrowserContextInterface, EventDispatcherIn
             throw new TimeoutException('No popup was created within the timeout period');
         }
 
-        $page = new Page($this->transport, $this, $popupPageId, $this->config);
-        $this->pages[$popupPageId] = $page;
-
-        return $page;
+        return $this->getOrCreatePage($popupPageId);
     }
 
     /**

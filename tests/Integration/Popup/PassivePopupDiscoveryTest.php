@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Tests\Integration\Popup;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Playwright\Browser\BrowserContext;
@@ -64,6 +65,47 @@ final class PassivePopupDiscoveryTest extends TestCase
         $this->assertCount(2, $this->waitForPageCount($context, 2), 'New tab was not discovered passively after the click.');
 
         $context->close();
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function popupOwners(): iterable
+    {
+        yield 'page' => [false];
+        yield 'context' => [true];
+    }
+
+    #[Test]
+    #[DataProvider('popupOwners')]
+    public function itReusesThePassivelyDiscoveredPopup(bool $useContext): void
+    {
+        $context = $this->browser->newContext();
+        try {
+            $page = $context->newPage();
+            $page->setContent('<a id="open" href="about:blank" target="_blank">Open</a>');
+            $this->assertSame([$page], $context->pages());
+
+            $owner = $useContext ? $context : $page;
+            $discovered = null;
+            $popup = $owner->waitForPopup(function () use ($page, $context, &$discovered): void {
+                $page->click('#open');
+
+                // Allow the passive listener to register the page before the
+                // action returns and the popup wait completes.
+                $pages = $this->waitForPageCount($context, 2);
+                $this->assertCount(2, $pages);
+                $discovered = $pages[1];
+            }, ['timeout' => 4000]);
+
+            $this->assertSame([$page, $popup], $context->pages());
+            $this->assertSame($discovered, $popup);
+
+            $popup->close();
+            $page->title();
+            $this->assertSame([$page], $context->pages());
+            $this->assertTrue($popup->isClosed());
+        } finally {
+            $context->close();
+        }
     }
 
     /**
