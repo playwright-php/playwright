@@ -1776,6 +1776,29 @@ class PageTest extends TestCase
         $this->assertSame('/tmp/videos/page.webm', $video->path());
     }
 
+    public function testVideoWithNoLocalPathCanStillBeSaved(): void
+    {
+        $this->transport->expects($this->exactly(2))->method('send')
+            ->willReturnCallback(function (array $payload): array {
+                if ('page.video' === $payload['action']) {
+                    return ['video' => ['videoId' => 'video_1', 'path' => null]];
+                }
+
+                $this->assertSame([
+                    'path' => '/tmp/videos/copy.webm',
+                    'action' => 'video.saveAs',
+                    'videoId' => 'video_1',
+                ], $payload);
+
+                return [];
+            });
+
+        $video = $this->page->video();
+
+        $this->assertInstanceOf(VideoInterface::class, $video);
+        $video->saveAs('/tmp/videos/copy.webm');
+    }
+
     public function testVideoIsNullWhenTheContextDoesNotRecord(): void
     {
         $this->transport

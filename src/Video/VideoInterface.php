@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace Playwright\Video;
 
+use Playwright\Exception\RuntimeException;
+
 /**
  * Represents a recorded page video.
  *
@@ -37,6 +39,8 @@ interface VideoInterface
      *
      * The path identifies the local file assigned to this video.
      * The file may not exist until the browser finishes recording.
+     *
+     * @throws RuntimeException when connected via a remote Playwright WebSocket endpoint
      */
     public function path(): string;
 

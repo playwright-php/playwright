@@ -116,6 +116,8 @@ The browser type must match the server. Set browser launch options such as `head
 
 An explicit `connect($endpoint, $options)` uses the supplied connection options and creates its initial context with the configured `contextOptions`. To record that context, set `recordVideo` in `contextOptions`. The legacy `videosDir` setting alone only applies to subsequent `newContext()` calls with this connection.
 
+Capture the video with `$page->video()` before closing the page or context. After closing it, call `$video->saveAs($path)` to save the recording on the client. `Video::path()` throws for a Playwright WebSocket connection because the original path is on the remote side.
+
 ### Run the browser in a separate container
 
 For example, start a Playwright 1.64.1 server with its matching browser image:

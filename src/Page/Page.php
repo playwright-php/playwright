@@ -903,7 +903,7 @@ final class Page implements PageInterface, EventDispatcherInterface
 
         $videoId = $video['videoId'] ?? null;
         $path = $video['path'] ?? null;
-        if (!is_string($videoId) || !is_string($path)) {
+        if (!is_string($videoId) || !array_key_exists('path', $video) || (null !== $path && !is_string($path))) {
             throw new ProtocolErrorException('Invalid video response', 0);
         }
 
