@@ -412,7 +412,7 @@ final class Locator implements \Stringable, LocatorInterface
     {
         $options = GetByOptions::from($options);
 
-        return $this->locator(\sprintf('[alt=%s]', LiteralSelector::css($text)));
+        return $this->locator(TextSelectorBuilder::buildAttrSelector('alt', $text, $options->exact ?? false));
     }
 
     /**
@@ -422,7 +422,7 @@ final class Locator implements \Stringable, LocatorInterface
     {
         $options = GetByOptions::from($options);
 
-        return $this->locator(\sprintf('label:text-is(%s) >> nth=0', LiteralSelector::css($text)));
+        return $this->locator(TextSelectorBuilder::buildLabelSelector($text, $options->exact ?? false));
     }
 
     /**
@@ -432,7 +432,7 @@ final class Locator implements \Stringable, LocatorInterface
     {
         $options = GetByOptions::from($options);
 
-        return $this->locator(\sprintf('[placeholder=%s]', LiteralSelector::css($text)));
+        return $this->locator(TextSelectorBuilder::buildAttrSelector('placeholder', $text, $options->exact ?? false));
     }
 
     /**
@@ -458,7 +458,7 @@ final class Locator implements \Stringable, LocatorInterface
     {
         $options = GetByOptions::from($options);
 
-        return $this->locator('text="'.addcslashes($text, '\\"').'"');
+        return $this->locator(TextSelectorBuilder::buildTextSelector($text, $options->exact ?? false));
     }
 
     /**
@@ -468,7 +468,7 @@ final class Locator implements \Stringable, LocatorInterface
     {
         $options = GetByOptions::from($options);
 
-        return $this->locator(\sprintf('[title=%s]', LiteralSelector::css($text)));
+        return $this->locator(TextSelectorBuilder::buildAttrSelector('title', $text, $options->exact ?? false));
     }
 
     /**
