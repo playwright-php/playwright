@@ -46,6 +46,7 @@ use Playwright\Locator\Options\UncheckOptions;
 use Playwright\Locator\Options\WaitForFunctionOptions;
 use Playwright\Locator\Options\WaitForOptions;
 use Playwright\Page\PageInterface;
+use Playwright\Regex;
 
 /**
  * A locator with domain-specific operations. Derived locators keep their native type.
@@ -233,17 +234,17 @@ abstract class LocatorDecorator implements LocatorInterface
         return $this->element->locator($selector);
     }
 
-    public function getByAltText(string $text, array|GetByOptions $options = []): LocatorInterface
+    public function getByAltText(string|Regex $text, array|GetByOptions $options = []): LocatorInterface
     {
         return $this->element->getByAltText($text, $options);
     }
 
-    public function getByLabel(string $text, array|GetByOptions $options = []): LocatorInterface
+    public function getByLabel(string|Regex $text, array|GetByOptions $options = []): LocatorInterface
     {
         return $this->element->getByLabel($text, $options);
     }
 
-    public function getByPlaceholder(string $text, array|GetByOptions $options = []): LocatorInterface
+    public function getByPlaceholder(string|Regex $text, array|GetByOptions $options = []): LocatorInterface
     {
         return $this->element->getByPlaceholder($text, $options);
     }
@@ -258,12 +259,12 @@ abstract class LocatorDecorator implements LocatorInterface
         return $this->element->getByTestId($testId);
     }
 
-    public function getByText(string $text, array|GetByOptions $options = []): LocatorInterface
+    public function getByText(string|Regex $text, array|GetByOptions $options = []): LocatorInterface
     {
         return $this->element->getByText($text, $options);
     }
 
-    public function getByTitle(string $text, array|GetByOptions $options = []): LocatorInterface
+    public function getByTitle(string|Regex $text, array|GetByOptions $options = []): LocatorInterface
     {
         return $this->element->getByTitle($text, $options);
     }
