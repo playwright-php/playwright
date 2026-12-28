@@ -1,3 +1,4 @@
+const { evaluateValueInPage } = require('./evaluation');
 const fs = require('fs');
 const path = require('path');
 
@@ -263,18 +264,10 @@ class FrameUtils {
     return fl;
   }
 
-  static async evaluateInFrame(page, frameLocator, isMainFrame, expression, arg) {
-    if (isMainFrame) return await page.evaluate(expression, arg);
-    const loc = frameLocator.locator('html');
-    const count = await loc.count();
-    if (count === 0) return null;
-    if (typeof expression === 'function') return await loc.evaluate(expression);
-    return await loc.evaluate(async (element, payload) => {
-      const value = eval(`(${payload.expression})`);
-      return typeof value === 'function'
-        ? await value(payload.arg)
-        : await value;
-    }, { expression, arg });
+  static async evaluateInFrame(page, frameSelector, expression, arg) {
+    const frame = await this.resolveNativeFrame(page, frameSelector);
+    if (typeof expression === 'function') return await frame.evaluate(expression, arg);
+    return await frame.evaluate(evaluateValueInPage, { expression, arg });
   }
 
   static async resolveNativeFrame(page, chain) {
