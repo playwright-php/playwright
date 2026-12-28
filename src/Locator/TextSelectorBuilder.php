@@ -25,11 +25,7 @@ final class TextSelectorBuilder
             return \sprintf('internal:text=%s', $text->pattern);
         }
 
-        if ($exact) {
-            return 'internal:text='.LiteralSelector::text($text).'s';
-        }
-
-        return \sprintf('internal:text=/%s/i', preg_quote($text, '/'));
+        return 'internal:text='.LiteralSelector::text($text).($exact ? 's' : 'i');
     }
 
     public static function buildAttrSelector(string $attr, string|Regex $text, bool $exact): string
@@ -38,11 +34,7 @@ final class TextSelectorBuilder
             return \sprintf('internal:attr=[%s=%s]', $attr, $text->pattern);
         }
 
-        if ($exact) {
-            return \sprintf('internal:attr=[%s="%s"]', $attr, addcslashes($text, '\\"'));
-        }
-
-        return \sprintf('internal:attr=[%s=/%s/i]', $attr, preg_quote($text, '/'));
+        return sprintf('internal:attr=[%s=%s%s]', $attr, '"'.addcslashes($text, '\\"').'"', $exact ? 's' : 'i');
     }
 
     public static function buildLabelSelector(string|Regex $text, bool $exact): string
@@ -51,10 +43,6 @@ final class TextSelectorBuilder
             return \sprintf('internal:label=%s', $text->pattern);
         }
 
-        if ($exact) {
-            return \sprintf('internal:label="%s"', addcslashes($text, '\\"'));
-        }
-
-        return \sprintf('internal:label=/%s/i', preg_quote($text, '/'));
+        return 'internal:label='.LiteralSelector::text($text).($exact ? 's' : 'i');
     }
 }

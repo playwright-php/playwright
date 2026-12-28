@@ -52,7 +52,6 @@ use Playwright\Locator\Options\UncheckOptions;
 use Playwright\Locator\Options\WaitForFunctionOptions;
 use Playwright\Locator\Options\WaitForOptions;
 use Playwright\Page\PageInterface;
-use Playwright\Regex;
 use Playwright\Screenshot\ScreenshotComparison;
 use Playwright\Transport\Sanitizer;
 use Playwright\Transport\TransportInterface;
@@ -409,7 +408,7 @@ final class Locator implements \Stringable, LocatorInterface
     /**
      * @param array<string, mixed>|GetByOptions $options
      */
-    public function getByAltText(string|Regex $text, array|GetByOptions $options = []): self
+    public function getByAltText(string $text, array|GetByOptions $options = []): self
     {
         $options = GetByOptions::from($options);
 
@@ -419,7 +418,7 @@ final class Locator implements \Stringable, LocatorInterface
     /**
      * @param array<string, mixed>|GetByOptions $options
      */
-    public function getByLabel(string|Regex $text, array|GetByOptions $options = []): self
+    public function getByLabel(string $text, array|GetByOptions $options = []): self
     {
         $options = GetByOptions::from($options);
 
@@ -429,7 +428,7 @@ final class Locator implements \Stringable, LocatorInterface
     /**
      * @param array<string, mixed>|GetByOptions $options
      */
-    public function getByPlaceholder(string|Regex $text, array|GetByOptions $options = []): self
+    public function getByPlaceholder(string $text, array|GetByOptions $options = []): self
     {
         $options = GetByOptions::from($options);
 
@@ -455,7 +454,7 @@ final class Locator implements \Stringable, LocatorInterface
     /**
      * @param array<string, mixed>|GetByOptions $options
      */
-    public function getByText(string|Regex $text, array|GetByOptions $options = []): self
+    public function getByText(string $text, array|GetByOptions $options = []): self
     {
         $options = GetByOptions::from($options);
 
@@ -465,7 +464,7 @@ final class Locator implements \Stringable, LocatorInterface
     /**
      * @param array<string, mixed>|GetByOptions $options
      */
-    public function getByTitle(string|Regex $text, array|GetByOptions $options = []): self
+    public function getByTitle(string $text, array|GetByOptions $options = []): self
     {
         $options = GetByOptions::from($options);
 

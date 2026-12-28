@@ -35,7 +35,6 @@ use Playwright\Page\Options\WaitForFunctionOptions;
 use Playwright\Page\Options\WaitForNavigationOptions;
 use Playwright\Page\Options\WaitForUrlOptions;
 use Playwright\Page\PageInterface;
-use Playwright\Regex;
 use Playwright\Transport\TransportInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -72,7 +71,7 @@ final class Frame implements \Stringable, FrameInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByAltText(string|Regex $text, array $options = []): LocatorInterface
+    public function getByAltText(string $text, array $options = []): LocatorInterface
     {
         return $this->locator(TextSelectorBuilder::buildAttrSelector('alt', $text, (bool) ($options['exact'] ?? false)));
     }
@@ -80,7 +79,7 @@ final class Frame implements \Stringable, FrameInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByLabel(string|Regex $text, array $options = []): LocatorInterface
+    public function getByLabel(string $text, array $options = []): LocatorInterface
     {
         return $this->locator(TextSelectorBuilder::buildLabelSelector($text, (bool) ($options['exact'] ?? false)));
     }
@@ -88,7 +87,7 @@ final class Frame implements \Stringable, FrameInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByPlaceholder(string|Regex $text, array $options = []): LocatorInterface
+    public function getByPlaceholder(string $text, array $options = []): LocatorInterface
     {
         return $this->locator(TextSelectorBuilder::buildAttrSelector('placeholder', $text, (bool) ($options['exact'] ?? false)));
     }
@@ -118,7 +117,7 @@ final class Frame implements \Stringable, FrameInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByText(string|Regex $text, array $options = []): LocatorInterface
+    public function getByText(string $text, array $options = []): LocatorInterface
     {
         return $this->locator(TextSelectorBuilder::buildTextSelector($text, (bool) ($options['exact'] ?? false)));
     }
@@ -126,7 +125,7 @@ final class Frame implements \Stringable, FrameInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByTitle(string|Regex $text, array $options = []): LocatorInterface
+    public function getByTitle(string $text, array $options = []): LocatorInterface
     {
         return $this->locator(TextSelectorBuilder::buildAttrSelector('title', $text, (bool) ($options['exact'] ?? false)));
     }

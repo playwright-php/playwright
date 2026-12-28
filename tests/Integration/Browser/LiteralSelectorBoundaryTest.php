@@ -17,7 +17,6 @@ namespace Playwright\Tests\Integration\Browser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Playwright\Regex;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 
 #[CoversClass(\Playwright\Page\Page::class)]
@@ -87,7 +86,6 @@ final class LiteralSelectorBoundaryTest extends TestCase
         $this->assertSame(1, $scope->{$method}($partial)->count());
         $this->assertSame(0, $scope->{$method}($partial, ['exact' => true])->count());
         $this->assertSame(1, $scope->{$method}($full, ['exact' => true])->count());
-        $this->assertSame(1, $scope->{$method}(new Regex('/^'.preg_quote($full, '/').'$/i'))->count());
     }
 
     /** @return iterable<string, array{string, string, string, string}> */
@@ -105,6 +103,27 @@ final class LiteralSelectorBoundaryTest extends TestCase
                 yield $scope.' '.$method => [$scope, $method, $partial, $full];
             }
         }
+    }
+
+    #[DataProvider('whitespaceModes')]
+    public function testStringTextAndLabelSearchNormalizeWhitespace(bool $exact): void
+    {
+        $markup = '<section><button>Save    changes</button><label for="email">Customer    email</label><input id="email"></section>';
+        $this->page->setContent($markup.'<iframe name="spaces" srcdoc="'.htmlspecialchars($markup, ENT_QUOTES).'"></iframe>');
+        $frame = $this->page->frame(['name' => 'spaces']);
+        $this->assertNotNull($frame);
+
+        foreach ([$this->page, $this->page->locator('section'), $frame, $this->page->frameLocator('iframe')] as $scope) {
+            $this->assertSame(1, $scope->getByText('Save changes', ['exact' => $exact])->count());
+            $this->assertSame(1, $scope->getByLabel('Customer email', ['exact' => $exact])->count());
+        }
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function whitespaceModes(): iterable
+    {
+        yield 'partial' => [false];
+        yield 'exact' => [true];
     }
 
     public function testFilterAppliesToRoleLocators(): void
