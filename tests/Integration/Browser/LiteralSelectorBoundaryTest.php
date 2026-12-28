@@ -17,6 +17,7 @@ namespace Playwright\Tests\Integration\Browser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Playwright\Regex;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 
 #[CoversClass(\Playwright\Page\Page::class)]
@@ -124,6 +125,15 @@ final class LiteralSelectorBoundaryTest extends TestCase
     {
         yield 'partial' => [false];
         yield 'exact' => [true];
+    }
+
+    public function testExistingPageRegexSupportRemainsAvailable(): void
+    {
+        $this->page->setContent('<p>Customer name</p><label for="email">Client email</label><input id="email"><img alt="Profile photo">');
+
+        $this->assertSame(1, $this->page->getByText(new Regex('/customer/i'))->count());
+        $this->assertSame(1, $this->page->getByLabel(new Regex('/client/i'))->count());
+        $this->assertSame(1, $this->page->getByAltText(new Regex('/profile/i'))->count());
     }
 
     public function testFilterAppliesToRoleLocators(): void
