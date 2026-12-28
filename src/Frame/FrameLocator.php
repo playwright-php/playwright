@@ -18,7 +18,9 @@ use Playwright\Locator\LiteralSelector;
 use Playwright\Locator\Locator;
 use Playwright\Locator\LocatorInterface;
 use Playwright\Locator\RoleSelectorBuilder;
+use Playwright\Locator\TextSelectorBuilder;
 use Playwright\Page\PageInterface;
+use Playwright\Regex;
 use Playwright\Transport\TransportInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -50,25 +52,25 @@ final class FrameLocator implements \Stringable, FrameLocatorInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByAltText(string $text, array $options = []): LocatorInterface
+    public function getByAltText(string|Regex $text, array $options = []): LocatorInterface
     {
-        return $this->locator(\sprintf('[alt=%s]', LiteralSelector::css($text)));
+        return $this->locator(TextSelectorBuilder::buildAttrSelector('alt', $text, (bool) ($options['exact'] ?? false)));
     }
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByLabel(string $text, array $options = []): LocatorInterface
+    public function getByLabel(string|Regex $text, array $options = []): LocatorInterface
     {
-        return $this->locator(\sprintf('label:text-is(%s) >> nth=0', LiteralSelector::css($text)));
+        return $this->locator(TextSelectorBuilder::buildLabelSelector($text, (bool) ($options['exact'] ?? false)));
     }
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByPlaceholder(string $text, array $options = []): LocatorInterface
+    public function getByPlaceholder(string|Regex $text, array $options = []): LocatorInterface
     {
-        return $this->locator(\sprintf('[placeholder=%s]', LiteralSelector::css($text)));
+        return $this->locator(TextSelectorBuilder::buildAttrSelector('placeholder', $text, (bool) ($options['exact'] ?? false)));
     }
 
     /**
@@ -96,17 +98,17 @@ final class FrameLocator implements \Stringable, FrameLocatorInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByText(string $text, array $options = []): LocatorInterface
+    public function getByText(string|Regex $text, array $options = []): LocatorInterface
     {
-        return $this->locator('text="'.addcslashes($text, '\\"').'"');
+        return $this->locator(TextSelectorBuilder::buildTextSelector($text, (bool) ($options['exact'] ?? false)));
     }
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByTitle(string $text, array $options = []): LocatorInterface
+    public function getByTitle(string|Regex $text, array $options = []): LocatorInterface
     {
-        return $this->locator(\sprintf('[title=%s]', LiteralSelector::css($text)));
+        return $this->locator(TextSelectorBuilder::buildAttrSelector('title', $text, (bool) ($options['exact'] ?? false)));
     }
 
     public function first(): self

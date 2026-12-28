@@ -26,6 +26,7 @@ use Playwright\Page\Options\WaitForFunctionOptions;
 use Playwright\Page\Options\WaitForNavigationOptions;
 use Playwright\Page\Options\WaitForUrlOptions;
 use Playwright\Page\PageInterface;
+use Playwright\Regex;
 
 interface FrameInterface
 {
@@ -37,17 +38,17 @@ interface FrameInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByAltText(string $text, array $options = []): LocatorInterface;
+    public function getByAltText(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByLabel(string $text, array $options = []): LocatorInterface;
+    public function getByLabel(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByPlaceholder(string $text, array $options = []): LocatorInterface;
+    public function getByPlaceholder(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * @param array<string, mixed> $options
@@ -59,12 +60,12 @@ interface FrameInterface
     /**
      * @param array<string, mixed> $options
      */
-    public function getByText(string $text, array $options = []): LocatorInterface;
+    public function getByText(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * @param array<string, mixed> $options
      */
-    public function getByTitle(string $text, array $options = []): LocatorInterface;
+    public function getByTitle(string|Regex $text, array $options = []): LocatorInterface;
 
     /**
      * Create a nested frame locator from this frame.

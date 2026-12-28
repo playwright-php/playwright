@@ -264,7 +264,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByText('Hello World');
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:text=/Hello World/i', $locator->getSelector());
+        $this->assertSame('internal:text="Hello World"i', $locator->getSelector());
     }
 
     public function testGetByTextBuildsExactSelector(): void
@@ -280,7 +280,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByPlaceholder('Username');
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:attr=[placeholder=/Username/i]', $locator->getSelector());
+        $this->assertSame('internal:attr=[placeholder="Username"i]', $locator->getSelector());
     }
 
     public function testGetByPlaceholderBuildsExactSelector(): void
@@ -288,7 +288,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByPlaceholder('Username', ['exact' => true]);
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:attr=[placeholder="Username"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[placeholder="Username"s]', $locator->getSelector());
     }
 
     public function testGetByTitleBuildsCaseInsensitiveSelector(): void
@@ -296,7 +296,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByTitle('Page Title');
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:attr=[title=/Page Title/i]', $locator->getSelector());
+        $this->assertSame('internal:attr=[title="Page Title"i]', $locator->getSelector());
     }
 
     public function testGetByTitleBuildsExactSelector(): void
@@ -304,7 +304,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByTitle('Page Title', ['exact' => true]);
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:attr=[title="Page Title"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[title="Page Title"s]', $locator->getSelector());
     }
 
     public function testGetByAltTextBuildsCaseInsensitiveSelector(): void
@@ -312,7 +312,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByAltText('Logo');
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:attr=[alt=/Logo/i]', $locator->getSelector());
+        $this->assertSame('internal:attr=[alt="Logo"i]', $locator->getSelector());
     }
 
     public function testGetByAltTextBuildsExactSelector(): void
@@ -320,7 +320,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByAltText('Logo', ['exact' => true]);
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:attr=[alt="Logo"]', $locator->getSelector());
+        $this->assertSame('internal:attr=[alt="Logo"s]', $locator->getSelector());
     }
 
     public function testGetByLabelBuildsCaseInsensitiveSelector(): void
@@ -328,7 +328,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByLabel('Password');
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:label=/Password/i', $locator->getSelector());
+        $this->assertSame('internal:label="Password"i', $locator->getSelector());
     }
 
     public function testGetByLabelBuildsExactSelector(): void
@@ -336,7 +336,7 @@ class PageTest extends TestCase
         $locator = $this->page->getByLabel('Password', ['exact' => true]);
 
         $this->assertInstanceOf(Locator::class, $locator);
-        $this->assertSame('internal:label="Password"', $locator->getSelector());
+        $this->assertSame('internal:label="Password"s', $locator->getSelector());
     }
 
     public function testGetByTextWithRegex(): void
