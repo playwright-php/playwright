@@ -1041,6 +1041,7 @@ final class Locator implements \Stringable, LocatorInterface
 
     public function and(LocatorInterface $locator): self
     {
+        $this->assertSameFrame($locator);
         $chain = clone $this->selectorChain;
         $chain->append('internal:and='.LiteralSelector::text($locator->getSelector()));
 
@@ -1049,10 +1050,23 @@ final class Locator implements \Stringable, LocatorInterface
 
     public function or(LocatorInterface $locator): self
     {
+        $this->assertSameFrame($locator);
         $chain = clone $this->selectorChain;
         $chain->append('internal:or='.LiteralSelector::text($locator->getSelector()));
 
         return new self($this->transport, $this->pageId, $chain, $this->frameSelector, $this->logger, [], $this->page);
+    }
+
+    private function assertSameFrame(LocatorInterface $locator): void
+    {
+        $locator = LocatorDecorator::unwrap($locator);
+        if (!$locator instanceof self
+            || $locator->transport !== $this->transport
+            || $locator->pageId !== $this->pageId
+            || $locator->frameSelector !== $this->frameSelector
+        ) {
+            throw new RuntimeException('Locators must belong to the same frame');
+        }
     }
 
     public function describe(string $description): self

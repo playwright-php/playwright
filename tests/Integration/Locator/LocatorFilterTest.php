@@ -15,8 +15,10 @@ declare(strict_types=1);
 namespace Playwright\Tests\Integration\Locator;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Playwright\Exception\RuntimeException;
 use Playwright\Locator\Locator;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 use Playwright\Tests\Support\RouteServerTestTrait;
@@ -94,6 +96,38 @@ class LocatorFilterTest extends TestCase
 
         $this->assertSame(1, $heading->and($text)->count());
         $this->assertSame(1, $heading->or($text)->count());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function incompatibleScopes(): iterable
+    {
+        foreach (['and', 'or'] as $operation) {
+            foreach (['page', 'main-frame', 'sibling-frame'] as $scope) {
+                yield $operation.'-'.$scope => [$operation, $scope];
+            }
+        }
+    }
+
+    #[Test]
+    #[DataProvider('incompatibleScopes')]
+    public function itRejectsLocatorsFromAnotherPageOrFrame(string $operation, string $scope): void
+    {
+        if ('page' === $scope) {
+            $otherPage = $this->context->newPage();
+            $left = $this->page->locator('h1');
+            $right = $otherPage->locator('h1');
+        } else {
+            $left = $this->page->frameLocator('#test-frame')->locator('h1');
+            $right = 'main-frame' === $scope
+                ? $this->page->locator('h1')
+                : $this->page->frameLocator('#other-frame')->locator('h1');
+        }
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Locators must belong to the same frame');
+        $left->$operation($right);
     }
 
     #[Test]

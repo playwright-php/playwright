@@ -23,6 +23,7 @@ use Playwright\Exception\TimeoutException;
 use Playwright\Frame\FrameLocatorInterface;
 use Playwright\JSHandle\JSHandleInterface;
 use Playwright\Locator\Locator;
+use Playwright\Locator\LocatorDecorator;
 use Playwright\Locator\Options\AriaSnapshotOptions;
 use Playwright\Locator\Options\BoundingBoxOptions;
 use Playwright\Locator\Options\DispatchEventOptions;
@@ -979,6 +980,23 @@ final class LocatorTest extends TestCase
         $this->assertSame('Locator(selector=".items >> internal:or=".backup"")', (string) $combined);
         $this->assertSame('.items', $this->locator->getSelector());
         $this->assertSame('.backup', $other->getSelector());
+    }
+
+    public function testCombinationsAcceptDecoratedLocatorsInTheSameFrame(): void
+    {
+        $other = new class(new Locator($this->transport, 'page1', '.active')) extends LocatorDecorator {};
+
+        $this->assertStringContainsString('internal:and=', $this->locator->and($other)->getSelector());
+        $this->assertStringContainsString('internal:or=', $this->locator->or($other)->getSelector());
+    }
+
+    public function testCombinationsRejectAnotherTransportEvenWithTheSamePageId(): void
+    {
+        $other = new Locator($this->createMock(TransportInterface::class), 'page1', '.active');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Locators must belong to the same frame');
+        $this->locator->and($other);
     }
 
     public function testDescribe(): void
