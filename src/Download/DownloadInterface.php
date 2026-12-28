@@ -28,7 +28,8 @@ interface DownloadInterface
     public function cancel(): void;
 
     /**
-     * Returns a readable stream for a successful download, or null if the transport does not provide it.
+     * Returns a readable stream for a successful download, including remote browsers, or null if the transport does not provide it.
+     * Throws for a failed or canceled download.
      *
      * @return resource|null
      */
@@ -52,6 +53,7 @@ interface DownloadInterface
     /**
      * Returns path to the downloaded file for a successful download, or throws for a failed/canceled download.
      * The method will wait for the download to finish if necessary.
+     * Throws when connected remotely; use saveAs() or createReadStream() instead.
      */
     public function path(): ?string;
 

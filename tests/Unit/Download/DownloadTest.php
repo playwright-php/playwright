@@ -15,8 +15,10 @@ declare(strict_types=1);
 namespace Playwright\Tests\Unit\Download;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Playwright\Download\Download;
+use Playwright\Exception\RuntimeException;
 use Playwright\Page\PageInterface;
 use Playwright\Transport\TransportInterface;
 
@@ -171,5 +173,44 @@ final class DownloadTest extends TestCase
         $download = new Download($transport, $page, 'dl-123', []);
 
         $this->assertNull($download->createReadStream());
+    }
+
+    /** @param list<string> $arguments */
+    #[DataProvider('downloadOperations')]
+    public function testReportsDownloadOperationErrors(string $method, array $arguments, string $action): void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->expects($this->once())
+            ->method('send')
+            ->with($this->callback(static fn (array $payload): bool => $payload['action'] === $action && 'dl-123' === $payload['downloadId']))
+            ->willReturn(['error' => 'Download operation failed on the browser']);
+        $page = $this->createMock(PageInterface::class);
+        $download = new Download($transport, $page, 'dl-123');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Download operation failed on the browser');
+        $download->{$method}(...$arguments);
+    }
+
+    /** @return iterable<string, array{string, list<string>, string}> */
+    public static function downloadOperations(): iterable
+    {
+        yield 'read stream' => ['createReadStream', [], 'download.readStream'];
+        yield 'path' => ['path', [], 'download.path'];
+        yield 'save' => ['saveAs', ['/tmp/download.pdf'], 'download.saveAs'];
+        yield 'delete' => ['delete', [], 'download.delete'];
+        yield 'cancel' => ['cancel', [], 'download.cancel'];
+        yield 'failure' => ['failure', [], 'download.failure'];
+    }
+
+    public function testReportsMalformedDownloadError(): void
+    {
+        $transport = $this->createMock(TransportInterface::class);
+        $transport->method('send')->willReturn(['error' => ['message' => 'invalid']]);
+        $download = new Download($transport, $this->createMock(PageInterface::class), 'dl-123');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Download operation failed');
+        $download->path();
     }
 }
