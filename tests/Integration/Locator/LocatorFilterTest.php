@@ -15,8 +15,10 @@ declare(strict_types=1);
 namespace Playwright\Tests\Integration\Locator;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Playwright\Exception\RuntimeException;
 use Playwright\Locator\Locator;
 use Playwright\Testing\PlaywrightTestCaseTrait;
 use Playwright\Tests\Support\RouteServerTestTrait;
@@ -57,6 +59,75 @@ class LocatorFilterTest extends TestCase
 
         $combined = $items->and($active);
         $this->assertInstanceOf(Locator::class, $combined);
+        $this->assertSame(1, $combined->count());
+        $this->assertSame('Second item', $combined->innerText());
+        $this->assertSame(3, $items->count());
+        $this->assertSame(1, $active->count());
+    }
+
+    #[Test]
+    public function itCombinesSemanticAndCssLocatorsWithOr(): void
+    {
+        $semantic = $this->page->getByText('First item', ['exact' => true]);
+        $css = $this->page->locator('.active');
+
+        $combined = $semantic->or($css);
+
+        $this->assertSame(['First item', 'Second item'], $combined->allTextContents());
+        $this->assertSame(1, $semantic->count());
+        $this->assertSame(1, $css->count());
+    }
+
+    #[Test]
+    public function itRemovesDuplicateMatchesFromTheUnion(): void
+    {
+        $items = $this->page->locator('.item');
+        $active = $this->page->locator('.active');
+
+        $this->assertSame(3, $items->or($active)->count());
+    }
+
+    #[Test]
+    public function itCombinesLocatorsWithinTheSameFrame(): void
+    {
+        $frame = $this->page->frameLocator('#test-frame');
+        $heading = $frame->getByRole('heading');
+        $text = $frame->getByText('Frame Content');
+
+        $this->assertSame(1, $heading->and($text)->count());
+        $this->assertSame(1, $heading->or($text)->count());
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function incompatibleScopes(): iterable
+    {
+        foreach (['and', 'or'] as $operation) {
+            foreach (['page', 'main-frame', 'sibling-frame'] as $scope) {
+                yield $operation.'-'.$scope => [$operation, $scope];
+            }
+        }
+    }
+
+    #[Test]
+    #[DataProvider('incompatibleScopes')]
+    public function itRejectsLocatorsFromAnotherPageOrFrame(string $operation, string $scope): void
+    {
+        if ('page' === $scope) {
+            $otherPage = $this->context->newPage();
+            $left = $this->page->locator('h1');
+            $right = $otherPage->locator('h1');
+        } else {
+            $left = $this->page->frameLocator('#test-frame')->locator('h1');
+            $right = 'main-frame' === $scope
+                ? $this->page->locator('h1')
+                : $this->page->frameLocator('#other-frame')->locator('h1');
+        }
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Locators must belong to the same frame');
+        $left->$operation($right);
     }
 
     #[Test]
