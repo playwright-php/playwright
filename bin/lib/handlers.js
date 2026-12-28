@@ -1080,7 +1080,7 @@ class FrameHandler extends BaseHandler {
     const page = this.validateResource(this.pages, command.pageId, 'Page');
     const isMainFrame = !command.frameSelector || command.frameSelector === ':root';
     const frameLocator = isMainFrame ? null : FrameUtils.resolve(page, command.frameSelector);
-    const evalInFrame = (expression) => FrameUtils.evaluateInFrame(page, frameLocator, isMainFrame, expression);
+    const evalInFrame = (expression) => FrameUtils.evaluateInFrame(page, command.frameSelector, expression);
     const nativeFrame = () => FrameUtils.resolveNativeFrame(page, command.frameSelector);
 
     const registry = CommandRegistry.create({
@@ -1094,7 +1094,7 @@ class FrameHandler extends BaseHandler {
       addScriptTag: async () => { await (await nativeFrame()).addScriptTag(command.options); return { success: true }; },
       addStyleTag: async () => { await (await nativeFrame()).addStyleTag(command.options); return { success: true }; },
       name: () => evalInFrame(() => window.name || '').then(v => this.createValueResult(v ?? '')),
-      evaluate: () => FrameUtils.evaluateInFrame(page, frameLocator, isMainFrame, command.expression, command.arg).then(result => ({ result })),
+      evaluate: () => FrameUtils.evaluateInFrame(page, command.frameSelector, command.expression, command.arg).then(result => ({ result })),
       evaluateHandle: () => this.evaluateHandle(nativeFrame, command),
       frameElement: () => this.frameElement(nativeFrame),
       title: () => evalInFrame(() => document.title).then(v => this.createValueResult(v ?? '')),
@@ -1139,7 +1139,7 @@ class FrameHandler extends BaseHandler {
       return { success: true };
     }
     await frameLocator.locator('body').waitFor({ state: 'attached', timeout });
-    const evalInFrame = (expression) => FrameUtils.evaluateInFrame(page, frameLocator, isMainFrame, expression);
+    const evalInFrame = (expression) => FrameUtils.evaluateInFrame(page, command.frameSelector, expression);
     await FrameUtils.waitForReadyState(evalInFrame, command.state || 'load', timeout);
     return { success: true };
   }

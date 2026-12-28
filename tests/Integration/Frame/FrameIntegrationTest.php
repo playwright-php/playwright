@@ -111,6 +111,46 @@ class FrameIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itEvaluatesAnExpressionWithSideEffectsOnlyOnce(): void
+    {
+        $frame = $this->page->frame(['urlRegex' => '/inner\.html$/']);
+        $this->assertNotNull($frame);
+        $frame->evaluate('() => { window.counter = 0; }');
+
+        $this->assertSame(1, $frame->evaluate('++window.counter'));
+        $this->assertSame(1, $frame->evaluate('window.counter'));
+        $this->assertSame(2, $frame->evaluate('(() => ++window.counter)()'));
+        $this->assertSame(2, $frame->evaluate('window.counter'));
+    }
+
+    #[Test]
+    public function itReportsErrorsFromTheFrameWithoutRepeatingSideEffects(): void
+    {
+        $frame = $this->page->frame(['urlRegex' => '/inner\.html$/']);
+        $this->assertNotNull($frame);
+        $frame->evaluate('() => { window.counter = 0; }');
+        try {
+            $frame->evaluate('() => { ++window.counter; throw new Error("frame failure"); }');
+            $this->fail('The JavaScript failure must reach PHP.');
+        } catch (PlaywrightException $exception) {
+            $this->assertStringContainsString('frame failure', $exception->getMessage());
+        }
+        $this->assertSame(1, $frame->evaluate('window.counter'));
+    }
+
+    #[Test]
+    public function itEvaluatesFunctionsInTheMainFrame(): void
+    {
+        $frame = $this->page->mainFrame();
+        $this->assertSame(42, $frame->evaluate('(arg) => arg * 2', 21));
+        $frame->evaluate('() => { window.counter = 0; }');
+        $this->assertSame(1, $frame->evaluate('++window.counter'));
+        $this->assertSame(1, $frame->evaluate('window.counter'));
+        $this->assertSame(2, $frame->evaluate('window.counter += 1; window.counter;'));
+        $this->assertSame(2, $frame->evaluate('window.counter'));
+    }
+
+    #[Test]
     public function itReturnsTheFrameTitle(): void
     {
         $frame = $this->page->frame(['urlRegex' => '/inner\.html$/']);
