@@ -1,3 +1,4 @@
+const { evaluateValueInPage } = require('./evaluation');
 const fs = require('fs/promises');
 const { logger, ErrorHandler, CommandRegistry, BaseHandler, PromiseUtils, FrameUtils, RouteUtils } = require('./core');
 const { globalCoordinator } = require('./coordination');
@@ -85,27 +86,6 @@ const evaluateHandleInPage = async ({ expression, arg }) => {
 const evaluateHandleOnTarget = async (target, { expression, arg }) => {
   const value = eval(`(${expression})`);
   return typeof value === 'function' ? await value(target, arg) : await value;
-};
-
-// Page.evaluate supplies only the payload, while Locator.evaluate also
-// supplies the matched element. Keep script evaluation semantics and wrap
-// standalone function declarations so they can be called with the arguments.
-const evaluateValueInPage = async (targetOrPayload, locatorPayload) => {
-  const { expression, arg } = locatorPayload ?? targetOrPayload;
-  const text = expression.trim();
-  const source = text.replace(/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n\u2028\u2029]*)*/, '');
-  let evaluate = () => globalThis.eval(text);
-  if (/^(?:async|function)\b/.test(source)) {
-    try {
-      evaluate = globalThis.eval(`() => (${text}\n)`);
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
-    }
-  }
-
-  const value = evaluate();
-  const args = locatorPayload ? [targetOrPayload, arg] : [arg];
-  return typeof value === 'function' ? await value(...args) : await value;
 };
 
 // Predicates handed to waitForFunction() in place of the caller's source, which
