@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Playwright\Tests\Integration\Page;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Playwright\Console\ConsoleMessage;
@@ -68,6 +69,43 @@ class PageTest extends TestCase
     {
         $this->page->setContent('<title>My Title</title>');
         $this->assertEquals('My Title', $this->page->title());
+    }
+
+    #[Test]
+    #[DataProvider('failingEvaluationExpressions')]
+    public function itPropagatesEvaluationErrors(string $expression): void
+    {
+        $this->expectException(PlaywrightException::class);
+        $this->expectExceptionMessage('page evaluation failed');
+
+        $this->page->evaluate($expression);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function failingEvaluationExpressions(): iterable
+    {
+        yield 'synchronous throw' => ['() => { throw new Error("page evaluation failed"); }'];
+        yield 'rejected promise' => ['() => Promise.reject(new Error("page evaluation failed"))'];
+        yield 'runtime syntax error' => ['() => { throw new SyntaxError("page evaluation failed"); }'];
+    }
+
+    #[Test]
+    public function itEvaluatesAPlainExpressionOnlyOnce(): void
+    {
+        $this->page->evaluate('window.evaluationCount = 0;');
+
+        $this->assertSame(1, $this->page->evaluate('++window.evaluationCount'));
+        $this->assertSame(1, $this->page->evaluate('window.evaluationCount'));
+    }
+
+    #[Test]
+    public function itEvaluatesFunctionsAndScripts(): void
+    {
+        $this->assertSame(42, $this->page->evaluate('function (arg) { return arg * 2; }', 21));
+        $this->assertSame(42, $this->page->evaluate('/* comment */ async /* comment */ function (arg) { return arg * 2; }', 21));
+        $this->assertSame(42, $this->page->evaluate('var evaluationValue = 21; evaluationValue * 2;'));
+        $this->assertSame(42, $this->page->evaluate('{ answer: 42 }'));
+        $this->assertNull($this->page->evaluate('() => null'));
     }
 
     #[Test]
